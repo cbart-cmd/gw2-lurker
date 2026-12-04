@@ -19,6 +19,9 @@ hizo, cómo se verificó y qué quedó pendiente.
 - `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión y tests en verde (394 pasados,
   4 ignorados). `cargo deny check` y `cargo audit` en verde (solo los avisos ya ignorados).
 - No probado dentro del juego.
+- Publicado 0.26.18: código `70d4c99`; release `gw2-lurker-v0.26.18`, distribución `82cf6bf`.
+  Descarga real verificada: 2 128 384 bytes, cabecera `MZ`, MD5
+  `a36c46f59886780d1d7ccd127b73af73` coincidente.
 
 ## HECHO – 2026-12-04 · El selector de equipo vuelve a enseñar todos los emparejamientos
 
