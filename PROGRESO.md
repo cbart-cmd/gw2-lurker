@@ -19,6 +19,9 @@ hizo, cómo se verificó y qué quedó pendiente.
 - `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión y tests en verde (394
   pasados, 4 ignorados); DLL de 1 649 152 bytes, MD5 `0ec489cd0daa31679db3891be9fb11ee`.
 - `check_bugs.ps1` limpio. No probado dentro del juego; pendiente de confirmación del jugador.
+- Publicado 0.26.17: código `23abeb7`; release `gw2-lurker-v0.26.17`, distribución `91d502d`.
+  Descarga real verificada: 1 649 152 bytes, cabecera `MZ`, MD5
+  `0ec489cd0daa31679db3891be9fb11ee` coincidente.
 
 ## HECHO – 2026-11-10 · Corregir la carga de texturas de teselas
 
