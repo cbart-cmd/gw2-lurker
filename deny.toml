@@ -4,7 +4,14 @@ yanked = "deny"
 # RUSTSEC-2024-0384 (instant) y RUSTSEC-2024-0436 (paste): avisos de "sin mantenimiento"
 # en crates que arrastra `nexus-rs`. No son vulnerabilidades, están fuera de nuestro
 # control y no podemos actualizarlos por separado: se fijan aquí a propósito.
-ignore = ["RUSTSEC-2024-0384", "RUSTSEC-2024-0436"]
+# RUSTSEC-2026-0543 (chrono): aviso de "sin mantenimiento" para todas las versiones y sin
+# actualización segura. Se usa para fechas UTC en toda la lógica; migrar a `time`/`jiff` es una
+# dependencia nueva y queda pendiente de aprobación (AGENTS.md §2.9).
+ignore = [
+    "RUSTSEC-2024-0384",
+    "RUSTSEC-2024-0436",
+    "RUSTSEC-2026-0543",
+]
 
 [licenses]
 version = 2

@@ -22,6 +22,10 @@ hizo, cómo se verificó y qué quedó pendiente.
 - Publicado 0.26.17: código `23abeb7`; release `gw2-lurker-v0.26.17`, distribución `91d502d`.
   Descarga real verificada: 1 649 152 bytes, cabecera `MZ`, MD5
   `0ec489cd0daa31679db3891be9fb11ee` coincidente.
+- CI de `17c9036` falló solo en `cargo-deny`: `chrono` (RUSTSEC-2026-0543, sin mantenimiento,
+  sin actualización segura) y `pin-project-lite` 0.2.17 yanked. Actualizado a 0.2.19 y añadido el
+  aviso de `chrono` a `deny.toml` con justificación; migrar a `time`/`jiff` queda pendiente de
+  aprobación. `cargo deny check` y `validate.ps1` en verde.
 
 ## HECHO – 2026-11-10 · Corregir la carga de texturas de teselas
 
