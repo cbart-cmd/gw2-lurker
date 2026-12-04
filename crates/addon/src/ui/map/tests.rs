@@ -6,6 +6,7 @@ use super::route::heading;
 use super::route::route_steps;
 use super::*;
 use gw2lurker_core::project::{tiles_of, TILE_ZOOM};
+use gw2lurker_core::Timestamp;
 
 #[test]
 fn rf32a_the_drawn_route_includes_zero_and_keeps_claim_numbering() {
@@ -37,7 +38,7 @@ fn rf32a_the_drawn_route_includes_zero_and_keeps_claim_numbering() {
     let step = |id: &str| gw2lurker_core::RouteStep {
         objective_id: id.to_owned().into(),
         name: id.to_owned().into(),
-        at: Some(chrono::Utc::now()),
+        at: Some(Timestamp::now()),
     };
     let mut route = gw2lurker_core::Route {
         origin: gw2lurker_core::RouteOrigin::Garrison,
@@ -420,11 +421,7 @@ fn rf30_the_hover_says_who_and_when_and_leaves_the_name_out() {
         kind: ObjectiveType::Keep,
         owner: Some(TeamColor::Blue),
         guild: Some("6C45F3C8".to_owned()),
-        claimed_at: Some(
-            chrono::DateTime::parse_from_rfc3339("2026-11-01T12:31:00Z")
-                .expect("fecha")
-                .with_timezone(&chrono::Utc),
-        ),
+        claimed_at: Some("2026-11-01T12:31:00Z".parse::<Timestamp>().expect("fecha")),
         points_tick: 12,
     };
     let mut names = BTreeMap::new();
@@ -500,7 +497,7 @@ fn rf31_the_guild_menu_is_the_followed_ones_and_then_the_latest_five() {
     let mut follow = FollowList::default();
     follow.add("SEGUIDO1");
     follow.add("SEGUIDO2");
-    let session: Vec<(String, usize, Option<chrono::DateTime<chrono::Utc>>)> = vec![
+    let session: Vec<(String, usize, Option<Timestamp>)> = vec![
         ("RECIENTE1".to_owned(), 3, None),
         ("SEGUIDO1".to_owned(), 2, None),
         ("RECIENTE2".to_owned(), 1, None),
@@ -591,11 +588,7 @@ fn rf32_the_cross_map_summary_lists_claims_without_inventing_an_origin() {
         kind: ObjectiveType::Camp,
         owner: None,
         guild: "AAAA".to_owned(),
-        claimed_at: Some(
-            chrono::DateTime::parse_from_rfc3339(at)
-                .expect("fecha")
-                .with_timezone(&chrono::Utc),
-        ),
+        claimed_at: Some(at.parse::<Timestamp>().expect("fecha")),
         points_tick: 2,
     };
     let rows = vec![

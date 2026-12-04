@@ -1,5 +1,5 @@
-use chrono::{DateTime, Utc};
 use gw2lurker_core::model::TeamColor;
+use gw2lurker_core::{SignedDuration, Timestamp};
 
 use crate::worker::{AlertKind, AlertLine};
 
@@ -20,14 +20,14 @@ pub(super) struct PopupSnapshot {
 #[derive(Clone)]
 struct ActiveLine {
     line: AlertLine,
-    expires_at: DateTime<Utc>,
+    expires_at: Timestamp,
     priority: u8,
 }
 
 #[derive(Clone, PartialEq, Eq)]
 struct Identity {
-    at: DateTime<Utc>,
-    received: DateTime<Utc>,
+    at: Timestamp,
+    received: Timestamp,
     objective_id: String,
     kind: AlertKind,
     guild: Option<String>,
@@ -60,14 +60,14 @@ impl PopupStack {
     pub(super) fn tick(
         &mut self,
         lines: &[AlertLine],
-        now: DateTime<Utc>,
+        now: Timestamp,
         secs: f32,
         followed: &gw2lurker_core::FollowList,
         states: &[gw2lurker_core::matchup::ObjectiveState],
         player_team: Option<TeamColor>,
     ) -> PopupSnapshot {
         let duration = (secs.is_finite() && secs > 0.0)
-            .then(|| chrono::Duration::milliseconds((f64::from(secs) * 1000.0).ceil() as i64));
+            .then(|| SignedDuration::from_millis((f64::from(secs) * 1000.0).ceil() as i64));
         if duration.is_none() {
             self.active.clear();
             self.overflow = 0;
@@ -120,10 +120,10 @@ impl PopupStack {
                 .active
                 .iter()
                 .map(|active| {
-                    let left = active.expires_at.signed_duration_since(now);
+                    let left = active.expires_at - now;
                     PopupLine {
                         line: active.line.clone(),
-                        fade: (left.num_milliseconds() as f32 / 500.0).clamp(0.0, 1.0),
+                        fade: (left.as_millis() as f32 / 500.0).clamp(0.0, 1.0),
                     }
                 })
                 .collect(),
@@ -162,10 +162,14 @@ fn priority(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
+    use gw2lurker_core::Timestamp;
+
+    fn base_time() -> Timestamp {
+        "2026-10-31T12:00:00Z".parse().unwrap()
+    }
 
     fn line(kind: AlertKind, to: Option<TeamColor>, guild: Option<&str>) -> AlertLine {
-        let at = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let at = base_time();
         AlertLine {
             at,
             received: at,
@@ -184,12 +188,12 @@ mod tests {
 
     #[test]
     fn rf19d_alerts_stack_and_expire_independently() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let mut first = line(AlertKind::Claim, None, Some("YaK"));
         first.received = base;
         first.at = base;
         let mut second = line(AlertKind::Claim, None, Some("Otra"));
-        second.received = base + chrono::Duration::milliseconds(200);
+        second.received = base + SignedDuration::from_millis(200);
         second.at = second.received;
         let lines = vec![second.clone(), first.clone()];
         let followed = gw2lurker_core::FollowList::default();
@@ -199,7 +203,7 @@ mod tests {
         assert_eq!(first_only.lines.len(), 1);
         let both = stack.tick(
             &lines,
-            base + chrono::Duration::milliseconds(200),
+            base + SignedDuration::from_millis(200),
             15.0,
             &followed,
             &[],
@@ -210,7 +214,7 @@ mod tests {
 
         let one = stack.tick(
             &lines,
-            base + chrono::Duration::seconds(15),
+            base + SignedDuration::from_secs(15),
             15.0,
             &followed,
             &[],
@@ -221,7 +225,7 @@ mod tests {
         assert!(stack
             .tick(
                 &lines,
-                base + chrono::Duration::seconds(15) + chrono::Duration::milliseconds(200),
+                base + SignedDuration::from_secs(15) + SignedDuration::from_millis(200),
                 15.0,
                 &followed,
                 &[],
@@ -233,7 +237,7 @@ mod tests {
 
     #[test]
     fn rf19d_priority_is_followed_then_valuable_then_lost_then_taken() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let mut alerts = vec![
             line(AlertKind::Claim, None, Some("YaK")),
             line(AlertKind::Flip, Some(TeamColor::Red), None),
@@ -243,7 +247,7 @@ mod tests {
         ];
         for (index, alert) in alerts.iter_mut().enumerate() {
             alert.objective_id = format!("38-{index}");
-            alert.received = base + chrono::Duration::seconds(index as i64);
+            alert.received = base + SignedDuration::from_secs(index as i64);
             alert.at = alert.received;
         }
         alerts[1].from = Some(TeamColor::Blue);
@@ -266,7 +270,7 @@ mod tests {
         let mut stack = PopupStack::default();
         let snapshot = stack.tick(
             &alerts,
-            base + chrono::Duration::seconds(4),
+            base + SignedDuration::from_secs(4),
             15.0,
             &followed,
             &states,
@@ -282,13 +286,13 @@ mod tests {
 
     #[test]
     fn rf19d_high_value_lost_replaces_the_oldest_taken_line() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let mut alerts: Vec<AlertLine> = (0..5)
             .map(|index| {
                 let mut alert = line(AlertKind::Flip, Some(TeamColor::Green), None);
                 alert.objective_id = format!("taken-{index}");
                 alert.from = Some(TeamColor::Blue);
-                alert.received = base + chrono::Duration::seconds(index);
+                alert.received = base + SignedDuration::from_secs(index);
                 alert.at = alert.received;
                 alert
             })
@@ -296,7 +300,7 @@ mod tests {
         let mut lost = line(AlertKind::Flip, Some(TeamColor::Red), None);
         lost.objective_id = "high-value-lost".to_owned();
         lost.from = Some(TeamColor::Green);
-        lost.received = base + chrono::Duration::seconds(5);
+        lost.received = base + SignedDuration::from_secs(5);
         lost.at = lost.received;
         alerts.push(lost);
         let states = [gw2lurker_core::matchup::ObjectiveState {
@@ -312,7 +316,7 @@ mod tests {
         let mut stack = PopupStack::default();
         let snapshot = stack.tick(
             &alerts,
-            base + chrono::Duration::seconds(5),
+            base + SignedDuration::from_secs(5),
             15.0,
             &gw2lurker_core::FollowList::default(),
             &states,
@@ -336,12 +340,12 @@ mod tests {
 
     #[test]
     fn rf19d_discarded_lines_are_counted_and_never_queued() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let lines: Vec<AlertLine> = (0..6)
             .map(|index| {
                 let mut alert = line(AlertKind::Claim, None, None);
                 alert.objective_id = format!("38-{index}");
-                alert.received = base + chrono::Duration::seconds(index);
+                alert.received = base + SignedDuration::from_secs(index);
                 alert.at = alert.received;
                 alert
             })
@@ -350,7 +354,7 @@ mod tests {
         let mut stack = PopupStack::default();
         let full = stack.tick(
             &lines,
-            base + chrono::Duration::seconds(5),
+            base + SignedDuration::from_secs(5),
             15.0,
             &followed,
             &[],
@@ -362,7 +366,7 @@ mod tests {
 
         let expired = stack.tick(
             &lines,
-            base + chrono::Duration::seconds(20),
+            base + SignedDuration::from_secs(20),
             15.0,
             &followed,
             &[],
@@ -373,7 +377,7 @@ mod tests {
         assert!(stack
             .tick(
                 &lines,
-                base + chrono::Duration::seconds(21),
+                base + SignedDuration::from_secs(21),
                 15.0,
                 &followed,
                 &[],
@@ -385,13 +389,13 @@ mod tests {
 
     #[test]
     fn rf19d_text_fades_during_the_last_half_second() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let mut alert = line(AlertKind::Flip, Some(TeamColor::Blue), None);
         alert.received = base;
         let mut stack = PopupStack::default();
         let snapshot = stack.tick(
             &[alert],
-            base + chrono::Duration::milliseconds(4750),
+            base + SignedDuration::from_millis(4750),
             5.0,
             &gw2lurker_core::FollowList::default(),
             &[],
@@ -402,12 +406,12 @@ mod tests {
 
     #[test]
     fn rf25_r07_only_recent_followed_late_claims_reach_popup() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let received = |objective: &str, guild: &str, age: i64| crate::alerts::Received {
             event: gw2lurker_core::Event::Claim {
                 objective: objective.to_owned(),
                 guild: guild.to_owned(),
-                at: base - chrono::Duration::minutes(age),
+                at: base - SignedDuration::from_mins(age),
                 late: true,
             },
             received: base,
@@ -442,7 +446,7 @@ mod tests {
         assert!(stack
             .tick(
                 &alerts,
-                base + chrono::Duration::seconds(15),
+                base + SignedDuration::from_secs(15),
                 15.0,
                 &followed,
                 &[],

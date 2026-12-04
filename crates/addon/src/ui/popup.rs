@@ -4,6 +4,7 @@
 //! líneas, AGENTS.md §2.7).
 
 use gw2lurker_core::model::MapRole;
+use gw2lurker_core::Timestamp;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use super::alerts;
@@ -16,16 +17,12 @@ pub static TEST_POPUP_UNTIL: AtomicI64 = AtomicI64::new(0);
 
 /// Shows a fake pop-up for a few seconds, so it can be placed without waiting for a capture.
 pub fn start_test_popup() {
-    let until = chrono::Utc::now().timestamp_millis() + 5000;
+    let until = Timestamp::now().as_millisecond() + 5000;
     TEST_POPUP_UNTIL.store(until, Ordering::Relaxed);
 }
 
 /// Pop-up with what just happened, on top of the screen (RF-19a).
-pub fn draw(
-    ui: &nexus::imgui::Ui,
-    alerts: &[crate::worker::AlertLine],
-    now: chrono::DateTime<chrono::Utc>,
-) {
+pub fn draw(ui: &nexus::imgui::Ui, alerts: &[crate::worker::AlertLine], now: Timestamp) {
     let (enabled, secs, opacity, mut position, alert_kinds, followed, team_id) = {
         let config = crate::runtime();
         let opacity = config
@@ -126,8 +123,8 @@ fn queue_slot() -> std::sync::MutexGuard<'static, PopupStack> {
 }
 
 /// A fake line while the settings ask for one, so the pop-up can be placed at will.
-fn test_popup_line(now: chrono::DateTime<chrono::Utc>) -> Option<crate::worker::AlertLine> {
-    if now.timestamp_millis() >= TEST_POPUP_UNTIL.load(Ordering::Relaxed) {
+fn test_popup_line(now: Timestamp) -> Option<crate::worker::AlertLine> {
+    if now.as_millisecond() >= TEST_POPUP_UNTIL.load(Ordering::Relaxed) {
         return None;
     }
     Some(crate::worker::AlertLine {
@@ -151,7 +148,7 @@ mod tests {
     use super::*;
 
     fn line() -> crate::worker::AlertLine {
-        let now = chrono::Utc::now();
+        let now = Timestamp::now();
         crate::worker::AlertLine {
             at: now,
             received: now,

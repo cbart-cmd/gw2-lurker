@@ -11,6 +11,7 @@
 use std::sync::{Mutex, OnceLock};
 
 use gw2lurker_api::Transport;
+use gw2lurker_core::Timestamp;
 
 use crate::net::WinHttpTransport;
 
@@ -110,7 +111,7 @@ fn run(url: &str) -> Result<usize, String> {
         return Err("la dirección del índice tiene que empezar por https://".to_owned());
     }
     let transport = WinHttpTransport::default();
-    let stamp = chrono::Utc::now().timestamp();
+    let stamp = Timestamp::now().as_second();
     let zip_url = cache_busted(url, stamp);
     let bytes = transport
         .get(&zip_url)
@@ -342,7 +343,7 @@ mod tests {
     #[test]
     #[ignore = "requiere red"]
     fn live_the_published_zip_unpacks_into_the_index() {
-        let stamp = chrono::Utc::now().timestamp();
+        let stamp = Timestamp::now().as_second();
         let transport = WinHttpTransport::default();
         let bytes = Transport::get(&transport, &cache_busted(DEFAULT_URL, stamp))
             .expect("descarga del ZIP");

@@ -14,12 +14,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
-use chrono::{DateTime, Utc};
 use gw2lurker_api::{Api, ApiError, Backoff};
 use gw2lurker_core::diff::{Differ, Event};
 use gw2lurker_core::matchup::{self, ClaimRow, GuildSummary, ObjectiveState};
 use gw2lurker_core::model::{MapRole, Match, ObjectiveInfo};
 use gw2lurker_core::select::{self, Selection};
+use gw2lurker_core::Timestamp;
 
 pub use crate::alerts::{AlertKind, AlertLine, Received};
 use crate::catalog::{maps_for, objectives_for, resolve_guild_names};
@@ -59,12 +59,9 @@ pub enum Health {
     #[default]
     Idle,
     /// Last poll worked.
-    Ok { at: DateTime<Utc> },
+    Ok { at: Timestamp },
     /// Last poll failed; the worker keeps trying with backoff.
-    Degraded {
-        since: DateTime<Utc>,
-        error: ApiError,
-    },
+    Degraded { since: Timestamp, error: ApiError },
 }
 
 /// What the UI reads. Small on purpose: the render callback must never touch the raw match.
@@ -107,7 +104,7 @@ pub struct Dashboard {
         std::sync::Arc<gw2lurker_core::route::trail::Trail<'static>>,
     >,
     /// Start of the current tracking cycle: addon load or confirmed team reassignment.
-    pub history_since: Option<DateTime<Utc>>,
+    pub history_since: Option<Timestamp>,
     /// Most recent events, newest last (RF-19), each with **when we saw it**.
     ///
     /// The instant is stored here and not rebuilt when the line is formatted: recomputing it
@@ -115,7 +112,7 @@ pub struct Dashboard {
     /// 2026-10-31).
     pub alerts: Vec<Received>,
     /// When the dashboard was last rebuilt.
-    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<Timestamp>,
     /// Team the **game** says the player is on, from Mumble, when it can be told apart (T-19).
     ///
     /// If this differs from the configured team, the addon is watching a matchup the player is
@@ -129,17 +126,17 @@ pub struct Dashboard {
     /// es ArenaNet: el widget lo dice con esto (informe del jugador, 2026-11-01).
     pub payload_digest: Option<u64>,
     /// Desde cuándo la huella no cambia.
-    pub payload_since: Option<DateTime<Utc>>,
+    pub payload_since: Option<Timestamp>,
     /// When the game last saw a claim in this matchup, as the API tells it.
     ///
     /// `updated_at` is *our* poll; this is the game's own timestamp. Without it, «no recoge nada»
     /// cannot be told apart from «en esta partida no ha reclamado nadie» (report of 2026-10-31:
     /// the API had nothing new for nine minutes while other matchups were moving).
-    pub last_claim_at: Option<DateTime<Utc>>,
+    pub last_claim_at: Option<Timestamp>,
 }
 
 impl Dashboard {
-    pub(crate) fn reset_tracking_cycle(&mut self, at: DateTime<Utc>) {
+    pub(crate) fn reset_tracking_cycle(&mut self, at: Timestamp) {
         self.match_id = None;
         self.selection = Selection::Missing;
         self.claims.clear();
@@ -175,8 +172,8 @@ impl Dashboard {
     ///
     /// It is what the *Add guild* panel offers first: those are the guilds the player has just
     /// seen on screen, so following one is a click and no network (T-44).
-    pub fn session_guilds(&self) -> Vec<(String, usize, Option<DateTime<Utc>>)> {
-        let mut acc: std::collections::BTreeMap<&str, (usize, Option<DateTime<Utc>>)> =
+    pub fn session_guilds(&self) -> Vec<(String, usize, Option<Timestamp>)> {
+        let mut acc: std::collections::BTreeMap<&str, (usize, Option<Timestamp>)> =
             std::collections::BTreeMap::new();
         for row in &self.history {
             let entry = acc.entry(row.guild.as_str()).or_insert((0, None));
@@ -185,7 +182,7 @@ impl Dashboard {
                 entry.1 = row.claimed_at;
             }
         }
-        let mut rows: Vec<(String, usize, Option<DateTime<Utc>>)> = acc
+        let mut rows: Vec<(String, usize, Option<Timestamp>)> = acc
             .into_iter()
             .map(|(guild, (claims, last))| (guild.to_owned(), claims, last))
             .collect();
@@ -359,10 +356,10 @@ fn publish_teams(live: &[Match], selected: Option<u32>) {
     }
 }
 
-fn started_degraded(health: &Health) -> DateTime<Utc> {
+fn started_degraded(health: &Health) -> Timestamp {
     match health {
         Health::Degraded { since, .. } => *since,
-        _ => Utc::now(),
+        _ => Timestamp::now(),
     }
 }
 
@@ -404,7 +401,7 @@ fn poll_once(
     // 4,8 MB por minuto (informe del jugador, 2026-10-31).
     let previous_match_id = watched_match_id();
     let assignment_due = if let Some(match_id) = previous_match_id.as_deref() {
-        match assignment.rotation_confirmed(api, match_id, Utc::now(), Instant::now()) {
+        match assignment.rotation_confirmed(api, match_id, Timestamp::now(), Instant::now()) {
             Ok(due) => due,
             Err(error) => {
                 log::warn!("worker: no se pudo comprobar la reasignación de equipos ({error})");
@@ -459,7 +456,7 @@ fn poll_once(
         return Ok(());
     }
     let match_id = selected_match_id(&selection).map(str::to_owned);
-    let assignment_reset_at = Utc::now();
+    let assignment_reset_at = Timestamp::now();
     let assignment_reset = if assignment_due {
         let mut board = dashboard();
         crate::assignment::reset_tracking_for_assignment(
@@ -492,7 +489,7 @@ fn poll_once(
     if let Some(entry) = current_match(&live, match_id.as_deref()) {
         events = differ.push(gw2lurker_core::diff::Snapshot::from_match(
             entry,
-            Utc::now(),
+            Timestamp::now(),
         ));
         claims = matchup::claims(entry, &names);
         states = matchup::states(entry);
@@ -503,7 +500,7 @@ fn poll_once(
             .collect();
     }
 
-    let now = Utc::now();
+    let now = Timestamp::now();
     let candidates = select::candidates(&live);
     let followed = crate::runtime().followed.clone();
     let guild_names = resolve_guild_names(api, &guilds, &followed);

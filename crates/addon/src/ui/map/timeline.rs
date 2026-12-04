@@ -3,11 +3,11 @@
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
 
-use chrono::{DateTime, Utc};
 use gw2lurker_core::route::{
     playback::Playback,
     trail::{Trail, Visibility, Window},
 };
+use gw2lurker_core::{SignedDuration, Timestamp};
 use nexus::imgui::{ComboBox, Key, Selectable, Slider, Ui};
 
 use super::{i18n, route::RouteCanvas, scene::Scene, View};
@@ -28,7 +28,7 @@ struct SceneKey {
 #[derive(Debug)]
 pub(super) struct Session {
     guild: Option<String>,
-    revision: (Option<DateTime<Utc>>, Option<DateTime<Utc>>),
+    revision: (Option<Timestamp>, Option<Timestamp>),
     pub trail: Arc<Trail<'static>>,
     player: Playback,
     window: Window,
@@ -305,8 +305,8 @@ fn window_label(window: Window) -> &'static str {
 }
 
 /// Interval formatting, shared by timeline and route tooltips.
-pub(super) fn duration(dt: chrono::TimeDelta) -> String {
-    let seconds = dt.num_seconds().max(0);
+pub(super) fn duration(dt: SignedDuration) -> String {
+    let seconds = dt.as_secs().max(0);
     format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 

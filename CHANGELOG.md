@@ -3,6 +3,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.18] - 2026-12-04
+### Técnico
+- El manejo de fechas pasa de `chrono` a `jiff` (instantes UTC con precisión de nanosegundos);
+  el aviso de `chrono` queda solo por `nexus-rs`, que lo arrastra con `unofficial_extras`.
+- DLL release: 2 128 384 bytes (el paquete de zonas horarias de `jiff` añade ~479 KB, dentro del
+  objetivo y del límite); MD5 `a36c46f59886780d1d7ccd127b73af73`.
+
 ## [0.26.17] - 2026-12-04
 ### Corregido
 - El selector de equipo ofrece otra vez todos los emparejamientos: el sondeo de cada cinco

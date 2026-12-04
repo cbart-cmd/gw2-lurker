@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Duration, Utc};
+use crate::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 
 use crate::matchup::claim_holds;
@@ -15,14 +15,14 @@ use crate::model::{Match, MatchObjective, TeamColor};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Snapshot {
     pub match_id: String,
-    pub taken_at: DateTime<Utc>,
+    pub taken_at: Timestamp,
     /// Keyed by objective id (`"38-20"`), ordered for deterministic iteration.
     pub objectives: BTreeMap<String, MatchObjective>,
 }
 
 impl Snapshot {
     /// Builds a snapshot from an API match payload.
-    pub fn from_match(m: &Match, taken_at: DateTime<Utc>) -> Self {
+    pub fn from_match(m: &Match, taken_at: Timestamp) -> Self {
         let objectives = m
             .maps
             .iter()
@@ -56,16 +56,13 @@ pub enum Event {
     /// The match id changed; the caller must resolve colours again.
     MatchChanged { old: String, new: String },
     /// There is a hole in the observations between the two instants.
-    Gap {
-        from: DateTime<Utc>,
-        to: DateTime<Utc>,
-    },
+    Gap { from: Timestamp, to: Timestamp },
     /// An objective changed owner (RF-10). `at` is `last_flipped` when present.
     Flip {
         objective: String,
         from: Option<TeamColor>,
         to: Option<TeamColor>,
-        at: DateTime<Utc>,
+        at: Timestamp,
     },
     /// A guild now claims the objective (RF-21). `at` is `claimed_at` when present.
     ///
@@ -73,14 +70,14 @@ pub enum Event {
     Claim {
         objective: String,
         guild: String,
-        at: DateTime<Utc>,
+        at: Timestamp,
         late: bool,
     },
     /// A guild no longer claims the objective; `at` is when it was observed (RF-22).
     Unclaim {
         objective: String,
         guild: String,
-        at: DateTime<Utc>,
+        at: Timestamp,
     },
 }
 
@@ -88,13 +85,13 @@ pub enum Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DiffConfig {
     /// Polling interval the user configured.
-    pub interval: Duration,
+    pub interval: SignedDuration,
 }
 
 impl Default for DiffConfig {
     fn default() -> Self {
         Self {
-            interval: Duration::seconds(30),
+            interval: SignedDuration::from_secs(30),
         }
     }
 }
@@ -104,7 +101,7 @@ impl DiffConfig {
     pub const GAP_FACTOR: i32 = 3;
 
     /// Threshold as a duration.
-    pub fn gap_threshold(&self) -> Duration {
+    pub fn gap_threshold(&self) -> SignedDuration {
         self.interval * Self::GAP_FACTOR
     }
 }

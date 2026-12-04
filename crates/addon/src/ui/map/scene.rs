@@ -163,7 +163,7 @@ impl Scene {
                 .find(|&i| matches!(view.states[i], Visibility::Current | Visibility::Active));
             let interval_radius = visible
                 .and_then(|i| trail.steps[i].until_next)
-                .map(|dt| 13.0 + (4.2 * (dt.num_seconds().max(0) as f32 / 60.0).sqrt()).min(30.0));
+                .map(|dt| 13.0 + (4.2 * (dt.as_secs().max(0) as f32 / 60.0).sqrt()).min(30.0));
             let mut labelled = if group.steps.len() <= 3 {
                 group.steps.clone()
             } else {

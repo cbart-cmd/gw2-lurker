@@ -163,8 +163,12 @@ fn map_label(role: MapRole) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{TimeZone, Utc};
     use gw2lurker_core::model::TeamColor;
+    use gw2lurker_core::Timestamp;
+
+    fn base_time() -> Timestamp {
+        "2026-10-31T12:00:00Z".parse().unwrap()
+    }
 
     fn row(kind: ObjectiveType, role: MapRole) -> ClaimRow {
         ClaimRow {
@@ -175,7 +179,7 @@ mod tests {
             kind,
             owner: Some(TeamColor::Blue),
             guild: "1DB147F0".to_owned(),
-            claimed_at: Some(Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap()),
+            claimed_at: Some(base_time()),
             // Valores reales del match `2-2` (fixture): el campamento no llega al umbral, el
             // castillo sí, y una torre mejorada también.
             points_tick: match kind {

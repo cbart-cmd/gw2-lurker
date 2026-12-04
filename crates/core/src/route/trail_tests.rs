@@ -1,10 +1,10 @@
 use super::*;
 use crate::model::{MapRole, ObjectiveType};
-use chrono::{TimeDelta, TimeZone};
+use crate::{SignedDuration, Timestamp};
 
 /// Synthetic clock with explicit offsets for temporal boundary tests.
-fn at(seconds: i64) -> DateTime<Utc> {
-    Utc.timestamp_opt(1_800_000_000 + seconds, 0).unwrap()
+fn at(seconds: i64) -> Timestamp {
+    Timestamp::new(1_800_000_000 + seconds, 0).unwrap()
 }
 
 /// Synthetic observation; tests needing official coordinates load the objective fixture.
@@ -93,7 +93,10 @@ fn rf33_trail_claim_silence_is_not_a_polling_gap() {
         let trail = Trail::new(&rows, "G", &[], &[]);
         assert_eq!(trail.legs[0].no_claims, seconds >= 1200);
         assert!(!trail.legs[0].poll_gap);
-        assert_eq!(trail.steps[0].until_next, Some(TimeDelta::seconds(seconds)));
+        assert_eq!(
+            trail.steps[0].until_next,
+            Some(SignedDuration::from_secs(seconds))
+        );
         assert_eq!(trail.steps[1].until_next, None);
     }
 }
@@ -238,7 +241,7 @@ fn rf36_trail_unknown_times_stay_explicit_and_do_not_create_silence() {
 #[test]
 fn rf36_trail_window_uses_exact_durations_not_rounded_seconds() {
     let mut rows = [row("a", 95, Some(0)), row("b", 95, Some(900))];
-    rows[1].claimed_at = Some(at(900) + TimeDelta::milliseconds(1));
+    rows[1].claimed_at = Some(at(900) + SignedDuration::from_millis(1));
     let trail = Trail::new(&rows, "G", &[], &[]);
     assert_eq!(
         trail.view(1, Window::Minutes15).states[0],

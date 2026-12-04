@@ -160,15 +160,13 @@ pub fn favourites_first(ranked: &[GuildSummary], follow: &FollowList) -> Vec<Gui
 mod tests {
     use super::*;
     use crate::MapRole;
-    use chrono::DateTime;
+    use crate::Timestamp;
 
     fn summary(guild: &str, claims: usize, minute: u32) -> GuildSummary {
         GuildSummary {
             guild: guild.to_string(),
             claims,
-            last_at: Some(
-                DateTime::from_timestamp(1_800_000_000 + i64::from(minute) * 60, 0).unwrap(),
-            ),
+            last_at: Some(Timestamp::new(1_800_000_000 + i64::from(minute) * 60, 0).unwrap()),
             last_map: Some((38, MapRole::Center)),
         }
     }

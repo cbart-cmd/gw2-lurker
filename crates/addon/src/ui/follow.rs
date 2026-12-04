@@ -18,8 +18,8 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
 use gw2lurker_core::model::Region;
+use gw2lurker_core::Timestamp;
 use gw2lurker_core::{Candidate, FollowList, MAX_FOLLOWED};
 use nexus::imgui::{InputText, Selectable, Ui};
 
@@ -183,7 +183,7 @@ pub fn add_section(
     saved: &mut BTreeMap<String, String>,
     candidates: &[Candidate],
     my_team: Option<u32>,
-    session: &[(String, usize, Option<DateTime<Utc>>)],
+    session: &[(String, usize, Option<Timestamp>)],
 ) {
     if follow.is_full() {
         ui.text_disabled(i18n::text(
@@ -255,7 +255,7 @@ fn remember_name(
 fn session_block(
     ui: &Ui,
     follow: &mut FollowList,
-    session: &[(String, usize, Option<DateTime<Utc>>)],
+    session: &[(String, usize, Option<Timestamp>)],
     known: &BTreeMap<String, String>,
     saved: &mut BTreeMap<String, String>,
 ) {

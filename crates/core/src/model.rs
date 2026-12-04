@@ -4,7 +4,7 @@
 //! (`crates/api/tests/fixtures/`). The API omits nothing that matters but does send
 //! `null` for unclaimed objectives, so every optional field is modelled as `Option`.
 
-use chrono::{DateTime, Utc};
+use crate::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// Side of a matchup. Appears as `"Red"`, `"Green"`, `"Blue"` in the payload; the
@@ -152,11 +152,11 @@ pub struct MatchObjective {
     #[serde(default)]
     pub owner: Option<TeamColor>,
     #[serde(default)]
-    pub last_flipped: Option<DateTime<Utc>>,
+    pub last_flipped: Option<Timestamp>,
     #[serde(default, deserialize_with = "normalize_claimed_guild_id")]
     pub claimed_by: Option<String>,
     #[serde(default)]
-    pub claimed_at: Option<DateTime<Utc>>,
+    pub claimed_at: Option<Timestamp>,
     #[serde(default)]
     pub points_tick: u32,
     #[serde(default)]
@@ -202,9 +202,9 @@ pub struct MatchMap {
 pub struct Match {
     pub id: String,
     #[serde(default)]
-    pub start_time: Option<DateTime<Utc>>,
+    pub start_time: Option<Timestamp>,
     #[serde(default)]
-    pub end_time: Option<DateTime<Utc>>,
+    pub end_time: Option<Timestamp>,
     pub scores: TeamScores<u32>,
     /// Every id on each side, including the newer team ids (11xxx/12xxx).
     pub all_worlds: TeamScores<Vec<u32>>,

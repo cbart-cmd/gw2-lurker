@@ -308,7 +308,7 @@ mod tests {
                 Err(error) => println!("PROBE error {error:?} <- {query}"),
             }
         }
-        let stamp = chrono::Utc::now().timestamp();
+        let stamp = gw2lurker_core::Timestamp::now().as_second();
         let (status, body) = get(&crate::guild_index::cache_busted(url, stamp), 10_000)
             .unwrap_or_else(|error| panic!("PROBE {url}: {error:?}"));
         assert_eq!(status, 200, "el ZIP publicado tiene que responder 200");

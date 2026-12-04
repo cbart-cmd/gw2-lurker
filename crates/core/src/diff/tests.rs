@@ -9,8 +9,8 @@ fn parsed() -> Match {
     serde_json::from_str(MATCH).unwrap()
 }
 
-fn at(offset_secs: i64) -> DateTime<Utc> {
-    DateTime::from_timestamp(1_800_000_000 + offset_secs, 0).unwrap()
+fn at(offset_secs: i64) -> Timestamp {
+    Timestamp::new(1_800_000_000 + offset_secs, 0).unwrap()
 }
 
 fn snap(match_id: &str, offset_secs: i64) -> Snapshot {
@@ -183,9 +183,9 @@ fn rf26_exactly_three_intervals_is_not_a_gap() {
 #[test]
 fn rf26_gap_threshold_follows_the_configured_interval() {
     let cfg = DiffConfig {
-        interval: Duration::seconds(10),
+        interval: SignedDuration::from_secs(10),
     };
-    assert_eq!(cfg.gap_threshold(), Duration::seconds(30));
+    assert_eq!(cfg.gap_threshold(), SignedDuration::from_secs(30));
 
     let mut d = Differ::new(cfg);
     d.push(snap("2-2", 0));

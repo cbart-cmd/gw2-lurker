@@ -11,6 +11,7 @@
 use crate::matchup::ClaimRow;
 use crate::matchup::ObjectiveState;
 use crate::model::{MapRole, ObjectiveInfo, ObjectiveType, TeamColor};
+use crate::Timestamp;
 use std::borrow::Cow;
 
 pub mod playback;
@@ -51,7 +52,7 @@ pub struct Step<'a> {
     /// Objective id, for looking up its coordinates.
     pub objective_id: Cow<'a, str>,
     /// When the claim happened; `None` when the API did not say.
-    pub at: Option<chrono::DateTime<chrono::Utc>>,
+    pub at: Option<Timestamp>,
 }
 
 /// Route of one guild on one map: the origin plus the claims in order.
@@ -77,7 +78,7 @@ pub fn with_origin<'a>(
     map_id: u32,
     states: &[ObjectiveState],
     names: &[ObjectiveInfo],
-    since: Option<chrono::DateTime<chrono::Utc>>,
+    since: Option<Timestamp>,
 ) -> Option<Route<'a>> {
     let mine = ordered(rows, guild, Some(map_id), since);
     let mut route = build_claims(&mine)?;
@@ -117,7 +118,7 @@ fn ordered<'a>(
     rows: &'a [ClaimRow],
     guild: &str,
     map_id: Option<u32>,
-    since: Option<chrono::DateTime<chrono::Utc>>,
+    since: Option<Timestamp>,
 ) -> Vec<&'a ClaimRow> {
     let mut mine: Vec<_> = rows
         .iter()
@@ -283,7 +284,7 @@ fn origin_point(
 mod tests {
     use super::*;
     use crate::model::{MapRole, TeamColor};
-    use chrono::{TimeZone, Utc};
+    use crate::Timestamp;
 
     fn origin_fixture() -> (Vec<ObjectiveInfo>, Vec<ObjectiveState>) {
         let names: Vec<ObjectiveInfo> = serde_json::from_str(include_str!(concat!(
@@ -542,7 +543,11 @@ mod tests {
             kind,
             owner: Some(TeamColor::Blue),
             guild: "YaK".to_owned(),
-            claimed_at: Some(Utc.with_ymd_and_hms(2026, 10, 31, 12, minute, 0).unwrap()),
+            claimed_at: Some(
+                format!("2026-10-31T12:{minute:02}:00Z")
+                    .parse::<Timestamp>()
+                    .unwrap(),
+            ),
             points_tick: 2,
         }
     }

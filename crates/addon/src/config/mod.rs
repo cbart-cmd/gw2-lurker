@@ -9,9 +9,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use chrono::Utc;
 use gw2lurker_core::model::TeamColor;
 use gw2lurker_core::FollowList;
+use gw2lurker_core::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// Where the alerts apply (RF-12).
@@ -522,7 +522,7 @@ pub fn load() -> (Config, Option<String>) {
                 .unwrap_or(SETTINGS_FILE);
             let backup = dir.join(format!(
                 "{stem}.corrupt-{}",
-                Utc::now().format("%Y%m%d-%H%M%S")
+                Timestamp::now().strftime("%Y%m%d-%H%M%S")
             ));
             let renamed = fs::rename(&path, &backup).is_ok();
             let detail = if renamed {

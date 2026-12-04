@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use chrono::{DateTime, Utc};
+use gw2lurker_core::Timestamp;
 
 use gw2lurker_core::diff::Event;
 use gw2lurker_core::model::Match;
@@ -99,7 +99,7 @@ pub fn log_watched_matchup(
 /// `claimed_at` comes from the API and is the game's clock, not ours (measured: the newest claim
 /// of `1-1` was 21:02 UTC while other matchups were at 21:10, which is the difference between
 /// «the addon is stuck» and «nobody claimed anything here», report of 2026-10-31).
-pub fn last_claim_of(live: &[Match], match_id: Option<&str>) -> Option<DateTime<Utc>> {
+pub fn last_claim_of(live: &[Match], match_id: Option<&str>) -> Option<Timestamp> {
     let entry = live
         .iter()
         .find(|entry| Some(entry.id.as_str()) == match_id)?;
@@ -136,7 +136,7 @@ pub fn heartbeat(
     claims: usize,
     objectives: usize,
     match_id: Option<&str>,
-    last_claim: Option<DateTime<Utc>>,
+    last_claim: Option<Timestamp>,
 ) {
     static POLLS: AtomicU64 = AtomicU64::new(0);
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
@@ -148,7 +148,7 @@ pub fn heartbeat(
     if due {
         let newest = match last_claim {
             Some(at) => {
-                let minutes = Utc::now().signed_duration_since(at).num_minutes();
+                let minutes = (Timestamp::now() - at).as_mins();
                 format!(
                     "último reclamo hace {minutes} min ({})",
                     crate::clock::clock(at)

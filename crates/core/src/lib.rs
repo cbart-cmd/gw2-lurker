@@ -19,6 +19,7 @@ pub mod resolver;
 pub mod route;
 pub mod select;
 pub mod teams;
+pub mod time;
 
 pub use alerts::Filter as AlertFilter;
 pub use diff::{BaselineReason, DiffConfig, Differ, Event, Snapshot};
@@ -38,3 +39,4 @@ pub use select::{
     rivals, teams_of, Candidate, Roster, Selection,
 };
 pub use teams::{bundled, TeamEntry, TeamTable};
+pub use time::{SignedDuration, Timestamp};

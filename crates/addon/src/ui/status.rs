@@ -4,6 +4,7 @@
 //! la sesión (límite duro: 800, AGENTS §2.8).
 
 use gw2lurker_core::model::{MapRole, TeamColor};
+use gw2lurker_core::Timestamp;
 
 use crate::i18n;
 
@@ -149,10 +150,7 @@ pub(super) fn draw_health(
         // Cuándo vio el juego el último reclamo de esta partida: si eso es viejo, el addon no está
         // parado, es que aquí no ha reclamado nadie (informe de 2026-10-31).
         if let Some(at) = last_claim_at {
-            let minutes = chrono::Utc::now()
-                .signed_duration_since(at)
-                .num_minutes()
-                .max(0);
+            let minutes = (Timestamp::now() - at).as_mins().max(0);
             ui.text_disabled(i18n::format(
                 "Newest claim {0} min ago",
                 &[&minutes.to_string()],
@@ -164,10 +162,7 @@ pub(super) fn draw_health(
         let polling = crate::context::gate();
         if polling.show_ui && polling.poll {
             if let Some(since) = payload_since {
-                let minutes = chrono::Utc::now()
-                    .signed_duration_since(since)
-                    .num_minutes()
-                    .max(0);
+                let minutes = (Timestamp::now() - since).as_mins().max(0);
                 if minutes >= FROZEN_AFTER_MIN {
                     // Del `config` que ya tiene el candado, **nunca** de `crate::runtime()`: pedirlo
                     // aquí volvía a bloquear el mismo mutex no reentrante y congelaba el juego

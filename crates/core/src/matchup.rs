@@ -6,7 +6,9 @@
 
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+#[cfg(test)]
+use crate::SignedDuration;
+use crate::Timestamp;
 
 use crate::model::{MapRole, Match, ObjectiveInfo, ObjectiveType, TeamColor};
 
@@ -28,7 +30,7 @@ pub struct ClaimRow {
     /// Guild holding the claim.
     pub guild: String,
     /// Claim time reported by the API; `None` if the payload had no `claimed_at`.
-    pub claimed_at: Option<DateTime<Utc>>,
+    pub claimed_at: Option<Timestamp>,
     /// `points_tick` of the objective in this snapshot (RF-30b).
     ///
     /// It is what decides "high value": a fully upgraded tower is worth as much as a keep, so the
@@ -140,7 +142,7 @@ pub struct ObjectiveState {
     /// Guild holding the claim right now; `None` when the objective is not claimed.
     pub guild: Option<String>,
     /// Claim time, only when [`ObjectiveState::guild`] is `Some`.
-    pub claimed_at: Option<DateTime<Utc>>,
+    pub claimed_at: Option<Timestamp>,
     /// `points_tick` of the objective in this snapshot (RF-30b).
     pub points_tick: u32,
 }
@@ -222,7 +224,7 @@ pub struct GuildSummary {
     pub guild: String,
     pub claims: usize,
     /// Most recent claim time, `None` when no row had a timestamp.
-    pub last_at: Option<DateTime<Utc>>,
+    pub last_at: Option<Timestamp>,
     /// Map of the most recent claim.
     pub last_map: Option<(u32, MapRole)>,
 }
@@ -370,7 +372,7 @@ mod tests {
         historical.guild = current.guild.clone();
         historical.claimed_at = current
             .claimed_at
-            .map(|at| at + chrono::Duration::minutes(1));
+            .map(|at| at + SignedDuration::from_mins(1));
         let expected = rank_guilds(std::slice::from_ref(&current))[0]
             .last_map
             .unwrap()
@@ -635,7 +637,7 @@ mod tests {
 
     #[test]
     fn rf71_ranking_is_deterministic_for_ties() {
-        let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let now = Timestamp::new(1_800_000_000, 0).unwrap();
         let row = |guild: &str| ClaimRow {
             map_id: 38,
             map_role: MapRole::Center,

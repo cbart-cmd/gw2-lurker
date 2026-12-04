@@ -8,6 +8,8 @@ use crate::ui::map::{
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use gw2lurker_core::SignedDuration;
+
 /// History and fixture-backed catalogues shared by the test views.
 struct Data {
     rows: Vec<super::super::ClaimRow>,
@@ -53,7 +55,7 @@ impl Data {
             guild,
             session_guilds: &[],
             revision: (
-                Some(self.rows[0].claimed_at.unwrap() + chrono::TimeDelta::seconds(revision)),
+                Some(self.rows[0].claimed_at.unwrap() + SignedDuration::from_secs(revision)),
                 None,
             ),
             prepared: (guild == Some("G")).then_some(&self.prepared),

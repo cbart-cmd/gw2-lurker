@@ -2,9 +2,9 @@
 
 use std::time::{Duration, Instant};
 
-use chrono::{DateTime, Utc};
 use gw2lurker_api::{Api, ApiError, Transport};
 use gw2lurker_core::diff::Differ;
+use gw2lurker_core::Timestamp;
 
 use crate::worker::Dashboard;
 const TIMER_TTL: Duration = Duration::from_secs(30 * 60);
@@ -13,7 +13,7 @@ const OVERVIEW_TTL: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Default)]
 pub(crate) struct AssignmentMonitor {
-    deadlines: Option<(DateTime<Utc>, DateTime<Utc>)>,
+    deadlines: Option<(Timestamp, Timestamp)>,
     refresh_after: Option<Instant>,
     overview_after: Option<Instant>,
 }
@@ -23,7 +23,7 @@ impl AssignmentMonitor {
         &mut self,
         api: &Api<T>,
         match_id: &str,
-        now: DateTime<Utc>,
+        now: Timestamp,
         instant: Instant,
     ) -> Result<bool, ApiError> {
         let region = match match_id.split_once('-').map(|(region, _)| region) {
@@ -76,7 +76,7 @@ pub(crate) fn reset_tracking_for_assignment(
     assignment: &mut AssignmentMonitor,
     previous_match: Option<&str>,
     current_match: Option<&str>,
-    at: DateTime<Utc>,
+    at: Timestamp,
 ) -> bool {
     if previous_match == current_match {
         return false;
@@ -87,9 +87,9 @@ pub(crate) fn reset_tracking_for_assignment(
     true
 }
 
-fn parse_deadline(value: &str) -> Result<DateTime<Utc>, ApiError> {
-    DateTime::parse_from_rfc3339(value)
-        .map(|date| date.with_timezone(&Utc))
+fn parse_deadline(value: &str) -> Result<Timestamp, ApiError> {
+    value
+        .parse::<Timestamp>()
         .map_err(|error| ApiError::Parse(format!("invalid team-assignment timer: {error}")))
 }
 
@@ -98,8 +98,8 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::BTreeMap;
 
-    use chrono::{DateTime, Utc};
     use gw2lurker_api::{Api, ApiError, Transport};
+    use gw2lurker_core::Timestamp;
 
     use super::*;
 
@@ -131,10 +131,8 @@ mod tests {
         }
     }
 
-    fn at(value: &str) -> DateTime<Utc> {
-        DateTime::parse_from_rfc3339(value)
-            .unwrap()
-            .with_timezone(&Utc)
+    fn at(value: &str) -> Timestamp {
+        value.parse::<Timestamp>().unwrap()
     }
 
     #[test]

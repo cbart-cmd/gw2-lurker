@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::alerts::MAX_ALERTS;
+use gw2lurker_core::SignedDuration;
 
 /// Filtro de «todos los mapas», para los tests que no van de filtros.
 ///
@@ -165,7 +166,7 @@ fn rf03a_a_team_lookup_reuses_the_full_response_when_the_team_is_missing() {
 
 #[test]
 fn rf24_assignment_reset_clears_history_and_alerts_and_sets_new_boundary() {
-    let at = Utc::now();
+    let at = Timestamp::now();
     let mut board = Dashboard {
         history: vec![ClaimRow {
             map_id: 38,
@@ -201,7 +202,7 @@ fn rf24_assignment_reset_clears_history_and_alerts_and_sets_new_boundary() {
 
 #[test]
 fn rf03d_confirmed_assignment_change_resets_the_differ_and_tracking_state() {
-    let at = Utc::now();
+    let at = Timestamp::now();
     let mut board = Dashboard {
         match_id: Some("2-4".to_owned()),
         ..Dashboard::default()
@@ -231,7 +232,7 @@ fn rf03d_confirmed_assignment_change_resets_the_differ_and_tracking_state() {
 
 #[test]
 fn rf03d_expired_timer_does_not_reset_tracking_while_match_is_active() {
-    let at = Utc::now();
+    let at = Timestamp::now();
     let mut board = Dashboard {
         match_id: Some("2-4".to_owned()),
         history_since: Some(at),
@@ -266,13 +267,13 @@ fn rf25_a_restart_does_not_show_yesterday() {
     board.push_alert(Event::Claim {
         objective: "38-20".to_owned(),
         guild: "1DB147F0".to_owned(),
-        at: Utc::now(),
+        at: Timestamp::now(),
         late: true,
     });
     board.push_alert(Event::Claim {
         objective: "38-21".to_owned(),
         guild: "1DB147F0".to_owned(),
-        at: Utc::now(),
+        at: Timestamp::now(),
         late: false,
     });
 
@@ -287,13 +288,13 @@ fn rf25_a_restart_does_not_show_yesterday() {
 
 #[test]
 fn rf21_a_followed_guild_is_told_when_the_claim_is_fresh() {
-    let now = Utc::now();
+    let now = Timestamp::now();
     let mut board = Dashboard::default();
     // Reclamado hace dos minutos: nos lo hemos perdido al arrancar, pero es de ahora.
     board.push_alert(Event::Claim {
         objective: "38-20".to_owned(),
         guild: "1DB147F0".to_owned(),
-        at: now - chrono::Duration::minutes(2),
+        at: now - SignedDuration::from_mins(2),
         late: true,
     });
 
@@ -312,14 +313,14 @@ fn rf21_a_followed_guild_is_told_when_the_claim_is_fresh() {
 
 #[test]
 fn rf25_late_claim_grace_uses_when_the_addon_received_it() {
-    let now = Utc::now();
+    let now = Timestamp::now();
     let board = Dashboard {
         alerts: vec![
             Received {
                 event: Event::Claim {
                     objective: "38-20".to_owned(),
                     guild: "1DB147F0".to_owned(),
-                    at: now - chrono::Duration::minutes(2),
+                    at: now - SignedDuration::from_mins(2),
                     late: true,
                 },
                 received: now,
@@ -329,9 +330,9 @@ fn rf25_late_claim_grace_uses_when_the_addon_received_it() {
                     objective: "38-21".to_owned(),
                     from: Some(gw2lurker_core::TeamColor::Green),
                     to: Some(gw2lurker_core::TeamColor::Red),
-                    at: now + chrono::Duration::minutes(20),
+                    at: now + SignedDuration::from_mins(20),
                 },
-                received: now + chrono::Duration::minutes(20),
+                received: now + SignedDuration::from_mins(20),
             },
         ],
         ..Dashboard::default()
@@ -352,13 +353,13 @@ fn rf25_late_claim_grace_uses_when_the_addon_received_it() {
 fn rf25_a_restart_does_not_refill_the_log_with_yesterdays_claims() {
     // El bug de 2026-10-31: al reiniciar, el registro se llenaba con lo que ya estaba
     // reclamado. Un claim viejo no es un aviso, ni siquiera de un clan seguido.
-    let now = Utc::now();
+    let now = Timestamp::now();
     let mut board = Dashboard::default();
     for hours in [1, 3, 26] {
         board.push_alert(Event::Claim {
             objective: format!("38-{hours}"),
             guild: "1DB147F0".to_owned(),
-            at: now - chrono::Duration::hours(hours),
+            at: now - SignedDuration::from_hours(hours),
             late: true,
         });
     }
@@ -420,7 +421,7 @@ fn rf25_the_history_starts_with_what_is_already_claimed() {
     )
     .expect("match válido");
 
-    let at = Utc::now() - chrono::Duration::hours(2);
+    let at = Timestamp::now() - SignedDuration::from_hours(2);
     let event = Event::Claim {
         objective: "38-20".to_owned(),
         guild: "1DB147F0".to_owned(),
@@ -441,7 +442,7 @@ fn rf25_the_history_starts_with_what_is_already_claimed() {
 fn t51_clicking_a_guild_knows_its_last_map() {
     // Al clicar un clan se lleva el mapa al último donde reclamó algo (petición de
     // 2026-10-31). El id del objetivo ya lleva el mapa delante.
-    let at = Utc::now();
+    let at = Timestamp::now();
     let row = |objective: &str, at| ClaimRow {
         map_id: 96,
         map_role: MapRole::BlueHome,
@@ -455,9 +456,9 @@ fn t51_clicking_a_guild_knows_its_last_map() {
     };
     let board = Dashboard {
         history: vec![
-            row("38-20", at - chrono::Duration::minutes(30)),
-            row("96-40", at - chrono::Duration::minutes(5)),
-            row("1099-10", at - chrono::Duration::minutes(20)),
+            row("38-20", at - SignedDuration::from_mins(30)),
+            row("96-40", at - SignedDuration::from_mins(5)),
+            row("1099-10", at - SignedDuration::from_mins(20)),
         ],
         ..Dashboard::default()
     };
@@ -486,7 +487,7 @@ fn rf19_alerts_are_bounded_and_skip_baselines() {
         board.push_alert(Event::Unclaim {
             objective: "38-20".to_owned(),
             guild: "1DB147F0".to_owned(),
-            at: Utc::now(),
+            at: Timestamp::now(),
         });
     }
 
@@ -496,9 +497,9 @@ fn rf19_alerts_are_bounded_and_skip_baselines() {
 #[test]
 fn rf33_estela_retains_poll_gaps_without_turning_them_into_alerts() {
     let mut board = Dashboard::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let gap = Event::Gap {
-        from: now - chrono::Duration::minutes(1),
+        from: now - SignedDuration::from_mins(1),
         to: now,
     };
     for _ in 0..MAX_HISTORY + 10 {
@@ -518,7 +519,7 @@ fn rf33_estela_retains_poll_gaps_without_turning_them_into_alerts() {
 }
 #[test]
 fn rf33_estela_worker_prepares_immutable_models_and_keeps_current_baselines() {
-    let at = Utc::now();
+    let at = Timestamp::now();
     let row = ClaimRow {
         guild: "G".to_owned(),
         objective_id: "95-32".to_owned(),
@@ -580,13 +581,13 @@ fn rf38_an_alert_says_which_kind_of_objective_it_is_about() {
     board.push_alert(Event::Claim {
         objective: "38-20".to_owned(),
         guild: "1DB147F0".to_owned(),
-        at: Utc::now(),
+        at: Timestamp::now(),
         late: false,
     });
     board.push_alert(Event::Claim {
         objective: "38-99".to_owned(),
         guild: "1DB147F0".to_owned(),
-        at: Utc::now(),
+        at: Timestamp::now(),
         late: false,
     });
 

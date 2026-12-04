@@ -2,9 +2,9 @@
 
 use super::scene::*;
 use super::*;
-use chrono::{TimeZone, Utc};
 use gw2lurker_core::route::trail::{Trail, Window};
 use gw2lurker_core::Event;
+use gw2lurker_core::Timestamp;
 
 /// Real catalogues used for map projection and objective coordinates.
 pub(super) fn fixtures() -> (Vec<ObjectiveInfo>, Vec<WvwMap>) {
@@ -32,7 +32,7 @@ pub(super) fn claim(id: &str, seconds: i64) -> ClaimRow {
         kind: ObjectiveType::Keep,
         owner: Some(TeamColor::Green),
         guild: "G".into(),
-        claimed_at: Some(Utc.timestamp_opt(1_800_000_000 + seconds, 0).unwrap()),
+        claimed_at: Some(Timestamp::new(1_800_000_000 + seconds, 0).unwrap()),
         points_tick: 10,
     }
 }

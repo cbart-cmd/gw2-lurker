@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
-use chrono::{DateTime, TimeDelta, Utc};
+use crate::{SignedDuration, Timestamp};
 
 use crate::{matchup::ClaimRow, Event, ObjectiveInfo};
 
@@ -22,11 +22,11 @@ pub enum Window {
 
 impl Window {
     /// Window length, or no limit for the available history.
-    fn duration(self) -> Option<TimeDelta> {
+    fn duration(self) -> Option<SignedDuration> {
         match self {
             Self::All => None,
-            Self::Hour => Some(TimeDelta::hours(1)),
-            Self::Minutes15 => Some(TimeDelta::minutes(15)),
+            Self::Hour => Some(SignedDuration::from_hours(1)),
+            Self::Minutes15 => Some(SignedDuration::from_mins(15)),
         }
     }
 }
@@ -60,7 +60,7 @@ pub struct Observation<'a> {
     /// Normalized time in 0..=1; 0.5 for equal timestamps, None when unknown.
     pub timeline: Option<f64>,
     /// Interval until the next claim across all maps, not an occupation duration.
-    pub until_next: Option<TimeDelta>,
+    pub until_next: Option<SignedDuration>,
     /// Matched against the original claim event, including guild and timestamp.
     pub late: bool,
 }
@@ -71,7 +71,7 @@ pub struct Leg {
     pub from: usize,
     pub to: usize,
     pub connection: Connection,
-    pub elapsed: Option<TimeDelta>,
+    pub elapsed: Option<SignedDuration>,
     /// At least 20 minutes without a recorded claim, not evidence of inactivity.
     pub no_claims: bool,
     /// The interval overlaps a polling gap reported by the differ.
@@ -137,7 +137,7 @@ impl<'a> Trail<'a> {
         let last = rows.iter().rev().find_map(|r| r.claimed_at);
         let axis = first
             .zip(last)
-            .map(|(start, end)| (start, (end - start).num_milliseconds()));
+            .map(|(start, end)| (start, (end - start).as_millis()));
         let steps: Vec<_> = rows
             .iter()
             .enumerate()
@@ -150,7 +150,7 @@ impl<'a> Trail<'a> {
                     if span == 0 {
                         0.5
                     } else {
-                        (at - start).num_milliseconds() as f64 / span as f64
+                        (at - start).as_millis() as f64 / span as f64
                     }
                 }),
                 until_next: row
@@ -183,7 +183,9 @@ impl<'a> Trail<'a> {
                         to: i + 1,
                         connection,
                         elapsed: a.until_next,
-                        no_claims: a.until_next.is_some_and(|d| d >= TimeDelta::minutes(20)),
+                        no_claims: a
+                            .until_next
+                            .is_some_and(|d| d >= SignedDuration::from_mins(20)),
                         poll_gap: a.claim.claimed_at.zip(b.claim.claimed_at).is_some_and(
                             |(a, b)| {
                                 let next = gaps.partition_point(|(_, end)| *end <= a);
@@ -266,7 +268,7 @@ fn group_visits(steps: &[Observation<'_>]) -> Vec<Group> {
 }
 
 /// Merges polling gaps so interval lookups are logarithmic, even for overlapping input.
-fn merged_gaps(events: &[Event]) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
+fn merged_gaps(events: &[Event]) -> Vec<(Timestamp, Timestamp)> {
     let mut gaps: Vec<_> = events
         .iter()
         .filter_map(|event| match event {
@@ -275,7 +277,7 @@ fn merged_gaps(events: &[Event]) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
         })
         .collect();
     gaps.sort_unstable();
-    let mut merged: Vec<(DateTime<Utc>, DateTime<Utc>)> = Vec::new();
+    let mut merged: Vec<(Timestamp, Timestamp)> = Vec::new();
     for (start, end) in gaps {
         if let Some(last) = merged.last_mut().filter(|last| start <= last.1) {
             last.1 = last.1.max(end);

@@ -70,11 +70,11 @@ pub struct View<'a> {
     pub guild: Option<&'a str>,
     /// Clanes que han reclamado algo en la sesión, **el más reciente primero**
     /// (`Dashboard::session_guilds`). Alimentan el desplegable de clan de esta pestaña.
-    pub session_guilds: &'a [(String, usize, Option<chrono::DateTime<chrono::Utc>>)],
+    pub session_guilds: &'a [(String, usize, Option<gw2lurker_core::Timestamp>)],
     /// Worker revision and tracking-cycle start; invalidate the route cache.
     pub revision: (
-        Option<chrono::DateTime<chrono::Utc>>,
-        Option<chrono::DateTime<chrono::Utc>>,
+        Option<gw2lurker_core::Timestamp>,
+        Option<gw2lurker_core::Timestamp>,
     ),
     /// Temporal model prepared on the worker, shared without cloning claims every frame.
     pub prepared: Option<&'a std::sync::Arc<gw2lurker_core::route::trail::Trail<'static>>>,
@@ -420,7 +420,7 @@ fn draw_selector(
 /// que ya salen arriba.
 fn guild_choices(
     follow: &FollowList,
-    session: &[(String, usize, Option<chrono::DateTime<chrono::Utc>>)],
+    session: &[(String, usize, Option<gw2lurker_core::Timestamp>)],
     limit: usize,
 ) -> Vec<String> {
     let mut out: Vec<String> = follow.iter().map(str::to_owned).collect();
@@ -444,7 +444,7 @@ fn draw_guild_choice(
     follow: &FollowList,
     names: &BTreeMap<String, String>,
     current: Option<&str>,
-    session: &[(String, usize, Option<chrono::DateTime<chrono::Utc>>)],
+    session: &[(String, usize, Option<gw2lurker_core::Timestamp>)],
 ) -> Option<String> {
     let choices = guild_choices(follow, session, GUILDS_IN_MENU);
     let preview = current

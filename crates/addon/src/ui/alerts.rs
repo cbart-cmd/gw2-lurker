@@ -9,8 +9,8 @@
 //! resolved and filtered by the worker (`Dashboard::recent_alerts`), so this module never
 //! searches the objective table and no lock is held while drawing.
 
-use chrono::{DateTime, Utc};
 use gw2lurker_core::model::TeamColor;
+use gw2lurker_core::{SignedDuration, Timestamp};
 use nexus::imgui::{Condition, ListClipper, StyleColor, Ui, Window};
 
 use crate::i18n;
@@ -26,7 +26,7 @@ pub const LOG_KEY: &str = "Alert log";
 const POPUP_KEY: &str = "Alerts (pop-up)";
 
 pub(super) struct LineContext<'a> {
-    pub(super) now: DateTime<Utc>,
+    pub(super) now: Timestamp,
     pub(super) player_team: Option<TeamColor>,
     pub(super) states: &'a [gw2lurker_core::matchup::ObjectiveState],
 }
@@ -166,11 +166,11 @@ fn draw_faded_lines(
 /// The lines still worth a place in the widget: those that arrived in the last `minutes`.
 ///
 /// Pure (`now` is a parameter) so the rule is testable without a game.
-pub fn within(lines: &[AlertLine], now: DateTime<Utc>, minutes: i64) -> Vec<AlertLine> {
-    let limit = chrono::Duration::minutes(minutes.max(0));
+pub fn within(lines: &[AlertLine], now: Timestamp, minutes: i64) -> Vec<AlertLine> {
+    let limit = SignedDuration::from_mins(minutes.max(0));
     lines
         .iter()
-        .filter(|line| now.signed_duration_since(line.received) < limit)
+        .filter(|line| (now - line.received) < limit)
         .cloned()
         .collect()
 }
@@ -387,11 +387,11 @@ fn spans(
 }
 
 fn age_text(
-    now: DateTime<Utc>,
-    received: DateTime<Utc>,
+    now: Timestamp,
+    received: Timestamp,
     language: gw2lurker_core::i18n::Language,
 ) -> String {
-    let seconds = now.signed_duration_since(received).num_seconds().max(0);
+    let seconds = (now - received).as_secs().max(0);
     if seconds < 60 {
         format!(
             "{seconds} {}",
@@ -456,11 +456,15 @@ fn colour_label(colour: TeamColor, language: gw2lurker_core::i18n::Language) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{TimeZone, Utc};
     use gw2lurker_core::i18n::Language;
+    use gw2lurker_core::Timestamp;
+
+    fn base_time() -> Timestamp {
+        "2026-10-31T12:00:00Z".parse().unwrap()
+    }
 
     fn line(kind: AlertKind, to: Option<TeamColor>, guild: Option<&str>) -> AlertLine {
-        let at = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let at = base_time();
         AlertLine {
             at,
             received: at,
@@ -518,7 +522,7 @@ mod tests {
         imgui.io_mut().mouse_pos = [-100.0, -100.0];
         imgui.fonts().build_rgba32_texture();
 
-        let now = Utc.with_ymd_and_hms(2026, 11, 2, 20, 0, 0).unwrap();
+        let now = "2026-11-02T20:00:00Z".parse::<Timestamp>().unwrap();
         let states: Vec<_> = (0..200)
             .map(|index| gw2lurker_core::matchup::ObjectiveState {
                 map_id: 38,
@@ -552,7 +556,7 @@ mod tests {
                 };
                 let mut alert = line(kind, Some(TeamColor::Blue), Some(guild));
                 alert.objective_id = states[states.len() - 1 - index].objective_id.clone();
-                alert.received = now - chrono::Duration::milliseconds(index as i64);
+                alert.received = now - SignedDuration::from_millis(index as i64);
                 alert.at = alert.received;
                 alert
             })
@@ -608,14 +612,14 @@ mod tests {
 
     #[test]
     fn rf19_the_widget_forgets_what_is_old() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         let mut old = line(AlertKind::Flip, Some(TeamColor::Blue), None);
         old.received = base;
         let mut fresh = line(AlertKind::Claim, None, Some("YaK"));
-        fresh.received = base + chrono::Duration::minutes(9);
+        fresh.received = base + SignedDuration::from_mins(9);
         fresh.at = fresh.received;
 
-        let now = base + chrono::Duration::minutes(12);
+        let now = base + SignedDuration::from_mins(12);
         let shown = within(&[fresh.clone(), old], now, WIDGET_MINUTES);
         assert_eq!(shown.len(), 1, "lo de hace 12 min ya no sale en el widget");
         assert_eq!(shown[0].guild_name.as_deref(), Some("[YaK] Algo"));
@@ -724,17 +728,17 @@ mod tests {
 
     #[test]
     fn rf19f_relative_age_uses_seconds_minutes_and_hours() {
-        let base = Utc.with_ymd_and_hms(2026, 10, 31, 12, 0, 0).unwrap();
+        let base = base_time();
         assert_eq!(
-            age_text(base + chrono::Duration::seconds(12), base, Language::Es),
+            age_text(base + SignedDuration::from_secs(12), base, Language::Es),
             "12 s"
         );
         assert_eq!(
-            age_text(base + chrono::Duration::minutes(4), base, Language::Es),
+            age_text(base + SignedDuration::from_mins(4), base, Language::Es),
             "4 min"
         );
         assert_eq!(
-            age_text(base + chrono::Duration::minutes(60), base, Language::Es),
+            age_text(base + SignedDuration::from_mins(60), base, Language::Es),
             "01:00"
         );
     }

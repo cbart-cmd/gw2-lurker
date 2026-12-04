@@ -36,7 +36,7 @@ pub enum Action {
 
 pub(super) struct Context {
     pub(super) current: Option<MapRole>,
-    pub(super) history_since: Option<chrono::DateTime<chrono::Utc>>,
+    pub(super) history_since: Option<gw2lurker_core::Timestamp>,
 }
 
 fn selected() -> Option<String> {

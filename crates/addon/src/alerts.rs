@@ -4,9 +4,9 @@
 //! piece: the types, the building of a line from an event, and which lines the player asked for.
 //! The dashboard stays in `worker`; here there are only `impl Dashboard` blocks for the alerts.
 
-use chrono::{DateTime, Utc};
 use gw2lurker_core::diff::Event;
 use gw2lurker_core::model::{MapRole, TeamColor};
+use gw2lurker_core::{SignedDuration, Timestamp};
 
 use crate::worker::Dashboard;
 
@@ -19,7 +19,7 @@ pub const MAX_ALERTS: usize = 50;
 /// At start-up the differ reports every objective that is already claimed. Those are not news —
 /// showing them made the log look like it never restarted (bug of 2026-10-31) — but one from the
 /// last few minutes is something we missed while loading (RF-21).
-const LATE_GRACE: chrono::Duration = chrono::Duration::minutes(10);
+const LATE_GRACE: SignedDuration = SignedDuration::from_mins(10);
 
 impl Dashboard {
     pub fn push_alert(&mut self, event: Event) {
@@ -27,7 +27,7 @@ impl Dashboard {
         if !matches!(event, Event::Baseline { .. } | Event::Gap { .. }) {
             self.alerts.push(Received {
                 event,
-                received: Utc::now(),
+                received: Timestamp::now(),
             });
             if self.alerts.len() > MAX_ALERTS {
                 let excess = self.alerts.len() - MAX_ALERTS;
@@ -65,7 +65,7 @@ impl Dashboard {
                         .guild
                         .as_deref()
                         .is_some_and(|guild| follow.contains(guild))
-                        && line.received.signed_duration_since(line.at) < LATE_GRACE)
+                        && (line.received - line.at) < LATE_GRACE)
             })
             .filter(|line| {
                 filter.notify(
@@ -80,7 +80,7 @@ impl Dashboard {
             .collect()
     }
 
-    fn alert_line(&self, event: &Event, received: DateTime<Utc>) -> Option<AlertLine> {
+    fn alert_line(&self, event: &Event, received: Timestamp) -> Option<AlertLine> {
         let name = |id: &str| {
             self.objective_name(id)
                 .map(str::to_owned)
@@ -184,9 +184,9 @@ pub enum AlertKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertLine {
     /// When the game says it happened.
-    pub at: DateTime<Utc>,
+    pub at: Timestamp,
     /// When this addon learnt about it; the pop-up timer runs from here (RF-19a).
-    pub received: DateTime<Utc>,
+    pub received: Timestamp,
     /// Map of the matchup the objective belongs to, for the alert filter.
     pub map_role: MapRole,
     /// Stable objective id, used to read its current value from the matchup state.
@@ -210,5 +210,5 @@ pub struct AlertLine {
 pub struct Received {
     pub event: Event,
     /// When the poll that found it finished; the pop-up timer runs from here (RF-19a).
-    pub received: DateTime<Utc>,
+    pub received: Timestamp,
 }

@@ -4,6 +4,22 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-04 · Migración de `chrono` a `jiff`
+
+- Motivo: RUSTSEC-2026-0543 declara `chrono` sin mantenimiento para todas las versiones y sin
+  actualización segura. Se elige `jiff` (no `time`) porque resuelve la zona horaria del sistema en
+  Windows sin el problema de `local-offset` de `time` en procesos multihilo, y serializa los
+  instantes como RFC 3339 igual que `chrono`.
+- `core::time` expone `Timestamp` y `SignedDuration`; toda la lógica y la UI usan instantes UTC. La
+  conversión a hora local vive solo en `addon::clock`, con la zona del sistema cacheada.
+- Coste: el paquete de zonas de `jiff` añade ~479 KB a la DLL (2 128 384 bytes; sigue por debajo
+  del objetivo de 2,2 MB y del límite de 2,5 MB).
+- `deny.toml` conserva el ignore de RUSTSEC-2026-0543: `chrono` ya no es dependencia directa, pero
+  `unofficial_extras` de `nexus-rs` la sigue arrastrando y no se puede actualizar por separado.
+- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión y tests en verde (394 pasados,
+  4 ignorados). `cargo deny check` y `cargo audit` en verde (solo los avisos ya ignorados).
+- No probado dentro del juego.
+
 ## HECHO – 2026-12-04 · El selector de equipo vuelve a enseñar todos los emparejamientos
 
 - Informe del jugador: jugando en azul «Loma de Ettin» (EU), con el selector abierto solo salía

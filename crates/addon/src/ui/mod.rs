@@ -24,6 +24,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::i18n;
 use gw2lurker_core::model::MapRole;
+use gw2lurker_core::Timestamp;
 
 pub use popup::start_test_popup;
 
@@ -234,7 +235,7 @@ fn draw_widget(ui: &nexus::imgui::Ui) {
     let game = crate::context::snapshot();
     let current_map_id = game.map_id;
     let current = crate::context::map_role(game);
-    let now = chrono::Utc::now();
+    let now = Timestamp::now();
     if !visible {
         let alerts = {
             let board = crate::worker::dashboard();
@@ -359,10 +360,10 @@ pub(super) struct Tabbed<'a> {
     follow: &'a gw2lurker_core::FollowList,
     current: Option<MapRole>,
     current_map_id: u32,
-    now: chrono::DateTime<chrono::Utc>,
+    now: Timestamp,
     team_id: Option<u32>,
     player_team: Option<gw2lurker_core::model::TeamColor>,
-    history_since: Option<chrono::DateTime<chrono::Utc>>,
+    history_since: Option<Timestamp>,
     /// Objectives of the player's language, with the `coord` the map needs.
     objectives: &'a [gw2lurker_core::ObjectiveInfo],
     /// Boxes of the four WvW maps (RF-30).
