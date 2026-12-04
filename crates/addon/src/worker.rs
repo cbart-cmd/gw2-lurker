@@ -433,6 +433,10 @@ fn poll_once(
     if crate::background::is_stopping() {
         return Ok(());
     }
+    // `ids=all` answers with every matchup; only the five-second poll answers with exactly one
+    // match. The picker needs the whole list, so a single-match answer must not wipe the other
+    // matchups (report of 2026-12-04: the drop-down showed one team per colour).
+    let full = live.len() != 1;
 
     // El juego manda: si Mumble dice en qué partida está el jugador, se vigila ésa y no la del
     // equipo guardado. Es la causa de todos los «no salen avisos» (informe de 2026-10-31).
@@ -549,7 +553,7 @@ fn poll_once(
     board.selection = selection;
     board.match_id = match_id.clone();
     board.names = names;
-    board.candidates = candidates;
+    board.candidates = select::after_poll(&board.candidates, candidates, full);
     board.guild_names = guild_names;
     board.world_names = world_names;
     board.maps = maps;

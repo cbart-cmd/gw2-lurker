@@ -3,6 +3,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.17] - 2026-12-04
+### Corregido
+- El selector de equipo ofrece otra vez todos los emparejamientos: el sondeo de cada cinco
+  segundos ya no sustituye la lista completa por la partida vigilada (mostraba un equipo por
+  color y ocultaba el del jugador).
+### Técnico
+- DLL release: 1 649 152 bytes; MD5 `0ec489cd0daa31679db3891be9fb11ee`.
+
 ## [0.26.16] - 2026-11-10
 ### Corregido
 - Las teselas se preparan en memoria desde el worker y Nexus recibe sus bytes al crear texturas;

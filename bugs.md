@@ -19,4 +19,12 @@ Formato:
 
 Estado: `[ ]` pendiente · `[x]` arreglado según el addon (a falta de que el jugador lo confirme).
 
+## [x] El selector de equipo muestra un solo equipo por color (2026-12-04)
+- Con el selector abierto, el desplegable de equipo solo ofrece un equipo por color (los del
+  emparejamiento que se está vigilando) en vez de uno por emparejamiento; el equipo del jugador
+  (azul «Loma de Ettin», Europa) no aparece.
+- **Hecho (0.26.17):** el sondeo de cinco segundos actualiza solo su emparejamiento y conserva la
+  lista completa (`select::after_poll`, `worker::poll_once`).
+- **Pendiente:** confirmarlo dentro del juego.
+
 

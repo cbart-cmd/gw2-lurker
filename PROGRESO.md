@@ -4,6 +4,22 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-04 · El selector de equipo vuelve a enseñar todos los emparejamientos
+
+- Informe del jugador: jugando en azul «Loma de Ettin» (EU), con el selector abierto solo salía
+  un equipo por color y el suyo no aparecía. Causa: `poll_once` publicaba
+  `select::candidates(&live)` en cada sondeo y, con la partida ya conocida, `live` es una sola
+  partida (`/wvw/matches/{id}`); la lista se quedaba con tres equipos (uno por color) hasta el
+  siguiente barrido completo, como mucho 60 s después con el selector abierto.
+- `select::after_poll` conserva la lista anterior y refresca solo el emparejamiento sondeado; un
+  barrido de `ids=all` la sustituye entera (lo que ya no juega desaparece).
+- Tests `rf03a_a_single_match_poll_keeps_every_matchup_in_the_picker` y
+  `rf03a_a_full_sweep_replaces_the_list_and_a_partial_one_refreshes_its_matchup` con la fixture
+  de los nueve emparejamientos del 2026-11-02.
+- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión y tests en verde (394
+  pasados, 4 ignorados); DLL de 1 649 152 bytes, MD5 `0ec489cd0daa31679db3891be9fb11ee`.
+- `check_bugs.ps1` limpio. No probado dentro del juego; pendiente de confirmación del jugador.
+
 ## HECHO – 2026-11-10 · Corregir la carga de texturas de teselas
 
 - El `Nexus.log` de 0.26.15 muestra que `get_texture_or_create_from_file` devuelve `None` con las

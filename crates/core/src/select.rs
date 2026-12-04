@@ -166,6 +166,42 @@ pub fn candidates(live: &[Match]) -> Vec<Candidate> {
     out
 }
 
+/// The candidate list a poll publishes: a full sweep replaces it, a single-match poll only
+/// refreshes that matchup and keeps the others (RF-03a).
+///
+/// The picker offers one team per matchup and colour, so it needs every matchup. The five-second
+/// poll asks only for the watched match (RNF-02); replacing the list with it left the picker with
+/// one team per colour and hid the player's own (report of 2026-12-04).
+pub fn after_poll(previous: &[Candidate], fresh: Vec<Candidate>, full: bool) -> Vec<Candidate> {
+    if full || previous.is_empty() {
+        return fresh;
+    }
+    let updated: std::collections::BTreeSet<&str> = fresh
+        .iter()
+        .map(|candidate| candidate.match_id.as_str())
+        .collect();
+    let mut merged: Vec<Candidate> = previous
+        .iter()
+        .filter(|candidate| !updated.contains(candidate.match_id.as_str()))
+        .cloned()
+        .collect();
+    merged.extend(fresh);
+    merged.sort_by(|a, b| {
+        a.match_id
+            .cmp(&b.match_id)
+            .then_with(|| colour_order(a.color).cmp(&colour_order(b.color)))
+            .then_with(|| a.team_id.cmp(&b.team_id))
+    });
+    merged
+}
+
+fn colour_order(colour: TeamColor) -> usize {
+    TeamColor::ALL
+        .iter()
+        .position(|item| *item == colour)
+        .unwrap_or_default()
+}
+
 /// Whether an id is a WvW team id rather than a legacy world id.
 pub fn is_team(id: u32) -> bool {
     (11_000..=12_999).contains(&id)
@@ -209,8 +245,18 @@ mod tests {
         "/../api/tests/fixtures/matches_all.json"
     ));
 
+    /// The nine matchups the API answered with on 2026-11-02: what the picker has to offer.
+    const EVERY_MATCHUP: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../api/tests/fixtures/matches_all_20261102.json"
+    ));
+
     fn live() -> Vec<Match> {
         serde_json::from_str(ALL).unwrap()
+    }
+
+    fn every_matchup() -> Vec<Match> {
+        serde_json::from_str(EVERY_MATCHUP).unwrap()
     }
 
     #[test]
@@ -378,6 +424,71 @@ mod tests {
         assert!(
             others.iter().all(|c| c.color != TeamColor::Blue),
             "el mío era azul"
+        );
+    }
+
+    #[test]
+    fn rf03a_a_single_match_poll_keeps_every_matchup_in_the_picker() {
+        use crate::model::Region;
+
+        let all = every_matchup();
+        let full = candidates(&all);
+        let blue_eu = of_region_and_color(&full, Region::Eu, TeamColor::Blue);
+        assert_eq!(
+            blue_eu.len(),
+            5,
+            "cinco emparejamientos de EU, un azul cada uno"
+        );
+
+        // What the five-second poll returns: only the match being watched.
+        let fresh = candidates(&all[..1]);
+        assert_eq!(
+            fresh.len(),
+            3,
+            "la partida vigilada trae un equipo por color"
+        );
+
+        let merged = after_poll(&full, fresh, false);
+        assert_eq!(
+            merged.len(),
+            full.len(),
+            "no se pierde ningún emparejamiento"
+        );
+        assert_eq!(
+            of_region_and_color(&merged, Region::Eu, TeamColor::Blue).len(),
+            5,
+            "el selector sigue ofreciendo un azul por emparejamiento"
+        );
+    }
+
+    #[test]
+    fn rf03a_a_full_sweep_replaces_the_list_and_a_partial_one_refreshes_its_matchup() {
+        use crate::model::Region;
+
+        let all = every_matchup();
+        let full = candidates(&all);
+        let fresh = candidates(&all[..1]);
+        assert_eq!(
+            after_poll(&full, fresh.clone(), true),
+            fresh,
+            "un barrido completo manda: lo que ya no juega desaparece"
+        );
+
+        let mut stale = full;
+        stale
+            .iter_mut()
+            .find(|candidate| candidate.match_id == "2-1")
+            .unwrap()
+            .worlds = vec![9999];
+        let merged = after_poll(&stale, fresh, false);
+        let watched = of_region_and_color(&merged, Region::Eu, TeamColor::Blue)
+            .into_iter()
+            .find(|candidate| candidate.match_id == "2-1")
+            .unwrap();
+        assert_ne!(
+            watched.worlds,
+            vec![9999],
+            "el emparejamiento sondeado se actualiza"
         );
     }
 }
