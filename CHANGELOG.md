@@ -7,6 +7,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 ### Cambiado
 - El addon deja de escribir `temp.json` en su carpeta: los nombres de los clanes vistos en la
   sesión se quedan solo en memoria y se pierden al cerrar el juego.
+### Técnico
+- DLL release: 2 128 896 bytes; MD5 `7f41e293197762948f8b0240e1e1f79b`.
 
 ## [0.26.20] - 2026-12-05
 ### Corregido

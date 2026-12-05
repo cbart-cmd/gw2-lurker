@@ -17,6 +17,9 @@ hizo, cómo se verificó y qué quedó pendiente.
   ignorados) y DLL de 2 128 896 bytes.
 - Sin cambio visible salvo que la carpeta del addon deja de recibir el fichero; no hace falta
   prueba en el juego.
+- Publicado 0.26.21: código `44eef36`; release `gw2-lurker-v0.26.21`, distribución `877e185`.
+  Descarga real verificada: 2 128 896 bytes, `MZ`, MD5
+  `7f41e293197762948f8b0240e1e1f79b` coincidente.
 
 ## HECHO – 2026-12-05 · Equipo por cuenta cuando arcdps llega tarde
 
