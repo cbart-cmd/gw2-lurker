@@ -23,6 +23,9 @@ hizo, cómo se verificó y qué quedó pendiente.
   ignorados) y DLL de 2 132 480 bytes, dentro del límite.
 - No probado dentro del juego: falta que el jugador lo confirme con dos personajes de la misma
   cuenta.
+- Publicado 0.26.20: código `a3acb4d`; release `gw2-lurker-v0.26.20`, distribución `fdf6215`.
+  Descarga real verificada: 2 132 480 bytes, `MZ`, MD5
+  `1763fc141e91d4782598fad850d11bd2` coincidente.
 
 ## HECHO – 2026-12-05 · Sacar la caché de teselas de OneDrive
 
