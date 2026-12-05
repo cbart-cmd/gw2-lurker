@@ -7,6 +7,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 ### Cambiado
 - Al arrancar se borra el `temp.json` que dejaban las versiones anteriores; el addon ya no lo
   escribe.
+### Técnico
+- DLL release: 2 130 944 bytes; MD5 `211e005bc7dc1b121cd7e721f132d1e5`.
 
 ## [0.26.21] - 2026-12-05
 ### Cambiado

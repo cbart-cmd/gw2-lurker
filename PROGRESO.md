@@ -13,16 +13,16 @@ hizo, cómo se verificó y qué quedó pendiente.
   Tests `rf20b_*`: normalización, merge idempotente, tope y reset.
 - Specs actualizadas (constitución 9, RF-20b, 02, ADR-016/018, glosario), README, CHANGELOG y
   `modelo.md` regenerado; las 7 descripciones que faltaban, añadidas a `modelo-descripciones.txt`.
-- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (403 pasados, 4
-  ignorados) y DLL de 2 128 896 bytes.
+- `validate.ps1 -Release` (0.26.21 y 0.26.22): fmt, clippy, LOC, trazabilidad, versión, tests
+  (404 pasados, 4 ignorados) y DLL de 2 130 944 bytes en la final.
 - Sin cambio visible salvo que la carpeta del addon deja de recibir el fichero; no hace falta
   prueba en el juego.
 - Además, al cargar se borra el `temp.json` heredado (`remove_legacy`, best-effort) para no dejar
   el fichero en las instalaciones que vienen de 0.26.20; test
   `rf20b_the_legacy_file_is_removed_once`.
-- Publicado 0.26.21: código `44eef36`; release `gw2-lurker-v0.26.21`, distribución `877e185`.
-  Descarga real verificada: 2 128 896 bytes, `MZ`, MD5
-  `7f41e293197762948f8b0240e1e1f79b` coincidente.
+- Publicado 0.26.21 (`44eef36`, distribución `877e185`) y **0.26.22**: código `4278db5`; release
+  `gw2-lurker-v0.26.22`, distribución `3171b7d`. Descarga real verificada de 0.26.22: 2 130 944
+  bytes, `MZ`, MD5 `211e005bc7dc1b121cd7e721f132d1e5` coincidente.
 
 ## HECHO – 2026-12-05 · Equipo por cuenta cuando arcdps llega tarde
 
