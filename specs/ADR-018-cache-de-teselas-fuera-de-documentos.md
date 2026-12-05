@@ -9,8 +9,8 @@
   59 teselas guardadas en un solo lote al arrancar. Es un dato descartable (se puede borrar) y no
   se comparte con los demás addons, a diferencia de `settings.json`.
 - **Decisión:** mover **solo** `tiles/*.jpg` a `<LocalAppData>\gw2_lurker\tiles\`
-  (`SHGetKnownFolderPath(FOLDERID_LocalAppData)`). Los ajustes, `temp.json` y `guild-names.json`
-  siguen en `<Documentos>\Guild Wars 2\addons\gw2_lurker\`. Al arrancar se mueven una vez las
+  (`SHGetKnownFolderPath(FOLDERID_LocalAppData)`). Los ajustes y `guild-names.json` siguen en
+  `<Documentos>\Guild Wars 2\addons\gw2_lurker\`. Al arrancar se mueven una vez las
   teselas de la ubicación anterior y la carpeta antigua se borra si queda vacía.
 - **Alternativas descartadas:** mantener la caché en Documentos y alargar el TTL (no evita la
   sincronización, solo la espacia); excluir la carpeta en OneDrive (depende de cada instalación y

@@ -82,7 +82,7 @@ fn followed_action(guild: &str, row_clicked: bool, map_clicked: bool) -> Option<
 /// It lives in the *Guilds* tab and not in the settings: following a guild is something you
 /// decide while looking at the match, not a preference you go hunting for (report of 2026-10-31).
 ///
-/// `known` es el mapa **de lo que se dibuja** (`settings.json` + `temp.json`, ver
+/// `known` es el mapa **de lo que se dibuja** (`settings.json` + la memoria de la sesión, ver
 /// [`crate::session_names`]); `saved` es solo `settings.json`, donde vive el nombre de los clanes
 /// que sigues. Se separan porque al dejar de seguir hay que borrar el nombre **de los ajustes**,
 /// pero hasta ese momento el nombre puede venir de la sesión (informe del jugador, 2026-11-01: la
@@ -248,10 +248,10 @@ fn remember_name(
 
 /// Guilds that claimed something during this tracking cycle: one click and they are followed.
 ///
-/// El nombre sale de `known` —los ajustes **más** `temp.json`—, no solo de los ajustes: estos
-/// clanes no se siguen todavía, así que en `settings.json` no están y la lista enseñaba ids de 36
-/// caracteres (informe del jugador, 2026-11-01). Al añadir uno se guarda su nombre en los ajustes y
-/// se le enseña al índice, para no volver a pedirlo.
+/// El nombre sale de `known` —los ajustes **más** la memoria de la sesión—, no solo de los
+/// ajustes: estos clanes no se siguen todavía, así que en `settings.json` no están y la lista
+/// enseñaba ids de 36 caracteres (informe del jugador, 2026-11-01). Al añadir uno se guarda su
+/// nombre en los ajustes y se le enseña al índice, para no volver a pedirlo.
 fn session_block(
     ui: &Ui,
     follow: &mut FollowList,
@@ -572,7 +572,7 @@ mod tests {
     fn rf20_the_session_list_shows_names_and_not_ids() {
         // Bug del 2026-11-01: a la lista «con algo reclamado ahora» se le pasaba **solo** el mapa de
         // los ajustes, y esos clanes aún no se siguen, así que en él no están y salían ids de 36
-        // caracteres. El nombre está en el mapa que se dibuja (ajustes + `temp.json`).
+        // caracteres. El nombre está en el mapa que se dibuja (ajustes + memoria de la sesión).
         const ID: &str = "C3484B97-EC4A-E411-AA1F-AC162DAE275E";
         let mut known = BTreeMap::new();
         known.insert(

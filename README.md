@@ -48,7 +48,6 @@ compilación local, `install.bat` (doble clic) o `pwsh -File install.ps1 [-Build
 
 - `settings.json` (en `<Documentos>\Guild Wars 2\addons\gw2_lurker\`): ajustes y los nombres de los
   clanes que sigues.
-- `temp.json`: nombres de los clanes vistos en la sesión; **se borra en cada arranque**.
 - `guild-names.json`: índice de búsqueda, descargado de su ZIP publicado.
 - `tiles/`: caché de las teselas del mapa.
 

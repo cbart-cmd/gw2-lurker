@@ -98,12 +98,12 @@ Estado global (en `addon/src/lib.rs` y `worker.rs`):
   descargan con `addon/src/guild_index.rs`.
 - `crates/api/tests/fixtures/`: respuestas reales de la API (`match_2-2.json`, `maps_wvw.json`…)
   para los tests. Se capturan con `scripts/capture_fixtures.sh`.
-- En el juego: `addons/gw2_lurker/settings.json` (config) y `temp.json` (nombres de la sesión).
-  Nexus guarda los atajos en `addons/Nexus/InputBinds.json`.
+- En el juego: `addons/gw2_lurker/settings.json` (config). Los nombres de clan de la sesión viven
+  solo en memoria. Nexus guarda los atajos en `addons/Nexus/InputBinds.json`.
 
 <!-- GENERADO: no editar debajo; se rehace con scripts/gen_modelo.ps1 -->
 
-Generado el 2026-11-10 21:58 desde el commit `14d674b`.
+Generado el 2026-12-05 22:44 desde el commit `dc80c74`.
 
 ## Crate `core`
 
@@ -149,7 +149,7 @@ Which matchup is the player actually in, worked out from the game itself (RF-03a
 **Tests (3):** `rf03a_the_shard_says_which_matchup_the_player_is_in`, `rf03a_a_shard_nobody_knows_detects_nothing`, `rf03a_the_colour_is_reported_even_when_it_does_not_match`
 
 
-### `crates/core/src/diff/mod.rs` (260 líneas)
+### `crates/core/src/diff/mod.rs` (257 líneas)
 
 Snapshot lifecycle: baseline and match change (RF-03d, RF-04, RF-26).
 
@@ -157,7 +157,7 @@ Snapshot lifecycle: baseline and match change (RF-03d, RF-04, RF-26).
 
 - `pub struct Snapshot` — One poll result, flattened so the diff does not care about map grouping.
 - `impl Snapshot`
-  - `pub fn from_match(m: &Match, taken_at: DateTime<Utc>) -> Self` — Builds a snapshot from an API match payload.
+  - `pub fn from_match(m: &Match, taken_at: Timestamp) -> Self` — Builds a snapshot from an API match payload.
 - `pub enum BaselineReason` — Why a snapshot became a baseline.
 - `pub enum Event` — What the application needs to know after a poll.
 - `pub struct DiffConfig` — Tuning for the differ.
@@ -165,7 +165,7 @@ Snapshot lifecycle: baseline and match change (RF-03d, RF-04, RF-26).
   - `fn default() -> Self` — Intervalo de sondeo por defecto de 30 s; de él sale el umbral de hueco (3 intervalos).
 - `impl DiffConfig`
   - `pub const GAP_FACTOR` — Multiple of the interval above which a hole counts as a gap (RF-26).
-  - `pub fn gap_threshold(&self) -> Duration` — Threshold as a duration.
+  - `pub fn gap_threshold(&self) -> SignedDuration` — Threshold as a duration.
 - `pub struct Differ` — Stateful differ: keeps the previous snapshot and decides the lifecycle events.
 - `impl Differ`
   - `pub fn new(cfg: DiffConfig) -> Self` — Creates a differ with the given tuning.
@@ -185,7 +185,7 @@ Snapshot lifecycle: baseline and match change (RF-03d, RF-04, RF-26).
 
 - `const MATCH` — Fixture real `match_2-2.json` del crate api, incrustada con `include_str!`.
 - `fn parsed() -> Match` — Deserializa la fixture `MATCH` a `Match`.
-- `fn at(offset_secs: i64) -> DateTime<Utc>` — Instante fijo (época 1 800 000 000 s) más `offset_secs`; da tiempos deterministas a los tests.
+- `fn at(offset_secs: i64) -> Timestamp` — Instante fijo (época 1 800 000 000 s) más `offset_secs`; da tiempos deterministas a los tests.
 - `fn snap(match_id: &str, offset_secs: i64) -> Snapshot` — `Snapshot` de la fixture con otro id de partida y tomada en `at(offset_secs)`.
 - `fn differ() -> Differ` — `Differ` nuevo con la configuración por defecto.
 - `fn lifecycle(events: &[Event]) -> Vec<Event>` — Lifecycle events only: the late claims a baseline carries are checked separately (RF-25).
@@ -198,7 +198,7 @@ Snapshot lifecycle: baseline and match change (RF-03d, RF-04, RF-26).
 **Tests (19):** `rf25_late_claims_carry_the_real_claimed_at`, `rf04_first_snapshot_is_a_session_baseline`, `rf04_snapshot_inside_the_interval_triggers_nothing`, `rf03d_match_change_resets_the_baseline`, `rf26_gap_above_three_intervals_is_reported`, `rf25_a_gap_does_not_duplicate_claims_already_in_history`, `rf26_exactly_three_intervals_is_not_a_gap`, `rf26_gap_threshold_follows_the_configured_interval`, `rf04_reset_makes_the_next_snapshot_a_baseline_again`, `t06_snapshot_from_match_flattens_every_objective`, `rf10_owner_change_emits_a_flip_with_the_real_time`, `rf21_new_claim_uses_claimed_at`, `rf22_replaced_claim_emits_unclaim_then_claim`, `rf22_reclaim_by_the_same_guild_emits_unclaim_then_claim`, `rf22_flip_after_claim_emits_unclaim_for_the_stale_claim`, `rf25_expired_claim_is_not_added_to_a_baseline`, `rf22_released_claim_emits_only_unclaim`, `rf04_baseline_after_a_gap_reports_no_flips`, `t07_changes_are_ordered_by_objective_then_by_kind`
 
 
-### `crates/core/src/follow.rs` (275 líneas)
+### `crates/core/src/follow.rs` (273 líneas)
 
 Guilds the user follows, treated as favourites (RF-73).
 
@@ -332,7 +332,7 @@ B - Estela messages (RF-32, RF-33, RF-36, RF-44).
 **Usa (interno):** `super::COLUMNS`
 
 
-### `crates/core/src/lib.rs` (40 líneas)
+### `crates/core/src/lib.rs` (42 líneas)
 
 Pure domain logic: snapshots, diff, rules, guild following and history queries.
 
@@ -352,9 +352,10 @@ Pure domain logic: snapshots, diff, rules, guild following and history queries.
 - `pub mod route`
 - `pub mod select`
 - `pub mod teams`
+- `pub mod time`
 
 
-### `crates/core/src/matchup.rs` (680 líneas)
+### `crates/core/src/matchup.rs` (682 líneas)
 
 Claim-centric view models: what is claimed right now across the matchup (RF-70), which guilds are active and how recently (RF-71) and how a guild's history splits between the player's map and the others (RF-72).
 
@@ -380,7 +381,7 @@ Claim-centric view models: what is claimed right now across the matchup (RF-70),
 - `pub fn guild_timeline_with_current(…)` — Include still-visible claims even if their original history row was evicted (RF-71, RF-72).
 - `fn sort_timeline(out: &mut [ClaimRow])` — Ordena filas de reclamo de la más antigua a la más reciente (desempate por id de objetivo) para el historial.
 
-**Usa (interno):** `crate::model`
+**Usa (interno):** `crate::model`, `crate::SignedDuration`, `crate::Timestamp`
 
 **Tests (14):** `rf71_the_map_button_matches_the_latest_current_claim_in_the_list`, `rf72_current_claims_remain_visible_after_history_eviction_without_duplicates`, `rf70_a_claim_that_flipped_away_is_not_listed`, `rf70_the_fixture_claims_are_all_current`, `rf70_every_claim_of_the_match_is_listed`, `rf30b_an_objective_without_claim_keeps_its_owner`, `rf30b_every_objective_of_the_fixture_has_an_owner_state`, `rf70_rows_are_grouped_by_map_in_a_stable_order`, `rf19_a_frozen_payload_is_told_apart_from_a_quiet_matchup`, `rf30a_filter_keeps_only_the_requested_kinds`, `rf71_guilds_are_ranked_by_most_recent_claim`, `rf71_ranking_is_deterministic_for_ties`, `rf72_history_splits_current_map_from_the_rest`, `rf72_timeline_is_oldest_first`
 
@@ -427,7 +428,7 @@ Serde model of the public WvW endpoints of the GW2 API.
 - `impl WvwMap`
   - `pub fn is_seared_borderlands(&self) -> bool` — Whether the API currently identifies this map as the beta Seared Borderlands.
 
-**Usa (interno):** `crate::normalize_guild_id`
+**Usa (interno):** `crate::normalize_guild_id`, `crate::Timestamp`
 
 **Tests (13):** `rf01_map_roles_come_from_the_verified_map_ids`, `rf03b_resolves_color_from_all_worlds_not_worlds`, `rf73_claim_ids_are_canonical_when_read_from_match`, `rf03b_region_comes_from_match_id_prefix`, `rf03g_returns_the_two_rivals`, `rf27b_claimed_and_unclaimed_are_distinguished`, `rf27b_non_claimable_types_are_never_unclaimed`, `rf30b_high_value_is_derived_from_points_tick`, `rf30a_only_capture_points_score`, `rf30a_unknown_objective_type_does_not_break_parsing`, `t04_objective_info_tolerates_null_coord`, `rf30_map_bounds_come_from_continent_rect`, `rf30_objective_coords_fall_inside_continent_rect`
 
@@ -486,7 +487,7 @@ Resolves the player's team inside a match snapshot (RF-03b, RF-03g).
 **Tests (3):** `rf03b_resolves_team_color_and_rivals`, `rf03b_linked_legacy_world_resolves_to_the_same_side`, `rf03b_unknown_team_is_not_resolved`
 
 
-### `crates/core/src/route.rs` (630 líneas)
+### `crates/core/src/route.rs` (635 líneas)
 
 Virtual route of a guild (T-40, RF-32a).
 
@@ -509,7 +510,7 @@ Virtual route of a guild (T-40, RF-32a).
 - `pub fn locate_origin(…)` — Infers an origin from chronological claims already restricted to one guild and map.
 - `fn origin_point(…)` — Posición del paso 0 a partir del objetivo: `coord` exacta o, si se permite, `label_coord` marcada como aproximada (los spawns no tienen `coord`).
 
-**Usa (interno):** `crate::matchup`, `crate::model`
+**Usa (interno):** `crate::matchup`, `crate::model`, `crate::Timestamp`
 
 **Tests (16):** `rf32a_step_zero_locates_a_previously_claimed_home_garrison`, `rf32a_an_alpine_side_keep_requires_the_whole_segment_to_start_north`, `rf32a_a_future_garrison_cannot_be_the_departure_for_earlier_claims`, `rf32a_respawn_uses_the_guild_colour_and_the_official_label_position`, `rf32a_time_ranges_and_map_segments_do_not_change_earlier_departures`, `rf32a_enemy_garrisons_and_eternal_keeps_are_not_home_departures`, `rf32a_desert_uses_its_home_garrison_but_not_the_alpine_side_keep_rule`, `rf32a_missing_colour_or_coordinates_never_fabricates_step_zero`, `rf32a_route_follows_the_claim_order`, `rf32a_a_guild_without_claims_has_no_route`, `rf32a_claim_types_without_context_cannot_identify_a_garrison`, `rf32a_towers_do_not_identify_a_side_keep`, `rf32a_spawn_without_coordinates_remains_unknown`, `rf32a_the_origin_is_always_labelled_as_inferred`, `rf36_playback_shows_the_steps_it_has_reached`, `rf36_progress_goes_from_zero_to_one`
 
@@ -532,11 +533,11 @@ Clock-injected step playback for B - Estela (RF-36).
 **Tests (2):** `rf36_estela_playback_advances_at_700ms_and_stops_at_the_end`, `rf36_estela_pause_resume_and_scrubbing_do_not_count_hidden_time`
 
 
-### `crates/core/src/route/trail_tests.rs` (258 líneas)
+### `crates/core/src/route/trail_tests.rs` (261 líneas)
 
 **Contenido:**
 
-- `fn at(seconds: i64) -> DateTime<Utc>` — Synthetic clock with explicit offsets for temporal boundary tests.
+- `fn at(seconds: i64) -> Timestamp` — Synthetic clock with explicit offsets for temporal boundary tests.
 - `fn row(id: &str, map_id: u32, seconds: Option<i64>) -> ClaimRow` — Synthetic observation; tests needing official coordinates load the objective fixture.
 - `fn names() -> Vec<ObjectiveInfo>` — Real objective catalogue shared with the existing origin tests.
 
@@ -547,7 +548,7 @@ Clock-injected step playback for B - Estela (RF-36).
 **Tests (11):** `rf32_trail_preserves_revisits_and_orders_time_ties_by_objective`, `rf36_trail_windows_include_the_exact_limit_without_renumbering`, `rf33_trail_claim_silence_is_not_a_polling_gap`, `rf33_trail_preserves_late_events_and_overlapping_poll_gaps`, `rf32_trail_missing_coordinates_break_both_links_without_losing_the_step`, `rf36_trail_empty_single_and_equal_times_have_finite_timelines`, `rf36_trail_does_not_invent_times_or_intervals`, `rf32_trail_filters_the_guild_and_keeps_fast_claims_as_one_sequence`, `rf36_trail_unknown_times_stay_explicit_and_do_not_create_silence`, `rf36_trail_window_uses_exact_durations_not_rounded_seconds`, `rf32_trail_cannot_use_another_maps_or_nonfinite_coordinates`
 
 
-### `crates/core/src/route/trail.rs` (291 líneas)
+### `crates/core/src/route/trail.rs` (293 líneas)
 
 Pure temporal model for B - Estela (T-51, RF-32, RF-33, RF-36).
 
@@ -555,7 +556,7 @@ Pure temporal model for B - Estela (T-51, RF-32, RF-33, RF-36).
 
 - `pub enum Window` — Time span behind the selected claim; observations outside it are dimmed, not discarded.
 - `impl Window`
-  - `fn duration(self) -> Option<TimeDelta>` — Window length, or no limit for the available history.
+  - `fn duration(self) -> Option<SignedDuration>` — Window length, or no limit for the available history.
 - `pub enum Visibility` — How a claim is presented relative to the selected step.
 - `pub enum Connection` — Whether two consecutive observations can have a curved connector.
 - `pub struct Observation` — Claim with its official position and temporal information, without invented data.
@@ -568,13 +569,13 @@ Pure temporal model for B - Estela (T-51, RF-32, RF-33, RF-36).
   - `pub fn view(&self, selected: usize, window: Window) -> View` — Classifies every step without filtering the source history.
   - `pub fn into_owned(self) -> Trail<'static>` — Owns the observations for a UI cache without borrowing the live dashboard.
 - `fn group_visits(steps: &[Observation<'_>]) -> Vec<Group>` — Groups by map and objective while preserving each visit's index.
-- `fn merged_gaps(events: &[Event]) -> Vec<(DateTime<Utc>, DateTime<Utc>)>` — Merges polling gaps so interval lookups are logarithmic, even for overlapping input.
+- `fn merged_gaps(events: &[Event]) -> Vec<(Timestamp, Timestamp)>` — Merges polling gaps so interval lookups are logarithmic, even for overlapping input.
 - `mod tests`
 
 **Usa (interno):** `super::ordered`, `super::with_origin`
 
 
-### `crates/core/src/select.rs` (383 líneas)
+### `crates/core/src/select.rs` (496 líneas)
 
 Team selection: when the addon has to ask the player which team is theirs (RF-03a).
 
@@ -595,6 +596,8 @@ Team selection: when the addon has to ask the player which team is theirs (RF-03
 - `pub fn evaluate(saved: Option<u32>, live: &[Match]) -> Selection` — Decides whether the saved team still makes sense.
 - `pub fn evaluate_for(key: &str, roster: &Roster, live: &[Match]) -> Selection` — Same decision, but looking the key (account, or character as fallback) up in the roster first.
 - `pub fn candidates(live: &[Match]) -> Vec<Candidate>` — Every team playing a live match, ordered by match and then by colour.
+- `pub fn after_poll(previous: &[Candidate], fresh: Vec<Candidate>, full: bool) -> Vec<Candidate>` — The candidate list a poll publishes: a full sweep replaces it, a single-match poll only refreshes that matchup and keeps the others (RF-03a).
+- `fn colour_order(colour: TeamColor) -> usize` — Orden estable de los colores de equipo para listarlos y desempatar.
 - `pub fn is_team(id: u32) -> bool` — Whether an id is a WvW team id rather than a legacy world id.
 - `pub fn matchups_of(live: &[Match], region: crate::model::Region) -> Vec<&Match>` — Matchups of a region, `EU` for ids starting with `2-` and `NA` for `1-` (RF-03b).
 - `pub fn teams_of(live: &[Match], match_id: &str) -> Vec<Candidate>` — The three teams of a matchup, in colour order.
@@ -602,7 +605,7 @@ Team selection: when the addon has to ask the player which team is theirs (RF-03
 
 **Usa (interno):** `crate::model`
 
-**Tests (10):** `rf03a_without_saved_team_the_picker_opens`, `rf03a_saved_team_still_playing_is_confirmed`, `rf03a_relinked_team_opens_the_picker_again`, `rf03a_candidates_are_the_three_teams_of_each_match`, `rf03a_the_two_teams_of_a_colour_are_not_confused`, `rf03a_roster_keeps_one_team_per_key`, `rf03a_roster_is_saved_by_account_and_the_old_map_is_not_read`, `rf03b_two_step_picker_groups_by_region_and_matchup`, `rf03a_region_and_colour_narrow_the_picker_to_one_team_per_matchup`, `rf03g_rivals_are_the_other_two_of_my_match`
+**Tests (12):** `rf03a_without_saved_team_the_picker_opens`, `rf03a_saved_team_still_playing_is_confirmed`, `rf03a_relinked_team_opens_the_picker_again`, `rf03a_candidates_are_the_three_teams_of_each_match`, `rf03a_the_two_teams_of_a_colour_are_not_confused`, `rf03a_roster_keeps_one_team_per_key`, `rf03a_roster_is_saved_by_account_and_the_old_map_is_not_read`, `rf03b_two_step_picker_groups_by_region_and_matchup`, `rf03a_region_and_colour_narrow_the_picker_to_one_team_per_matchup`, `rf03g_rivals_are_the_other_two_of_my_match`, `rf03a_a_single_match_poll_keeps_every_matchup_in_the_picker`, `rf03a_a_full_sweep_replaces_the_list_and_a_partial_one_refreshes_its_matchup`
 
 
 ### `crates/core/src/teams.rs` (358 líneas)
@@ -636,6 +639,11 @@ Team identity and the bundled `data/wvw-teams.json` table (ADR-010).
 **APIs externas:** `serde_json::from_str`, `serde_json::Error`
 
 **Tests (9):** `rf03i_bundled_table_holds_every_live_team`, `rf03a_label_falls_back_to_the_id_alone`, `rf44_translated_team_names_fall_back_to_english`, `rf44_spreadsheet_names_are_used_by_english_name`, `rf44_spanish_and_french_come_from_the_wiki_list`, `rf44_german_comes_from_gw2mists_and_not_from_the_spreadsheet`, `rf44_the_pool_covers_every_team_in_use`, `rf03a_picker_order_is_stable_and_regional`, `rf03i_broken_table_degrades_to_ids`
+
+
+### `crates/core/src/time.rs` (7 líneas)
+
+Instants shared by the core, the API and the addon.
 
 
 ## Crate `api`
@@ -713,7 +721,7 @@ Alert lines: the events of the session turned into something the widget can draw
 - `impl Dashboard`
   - `pub fn push_alert(&mut self, event: Event)` — Añade un evento a la lista de avisos (salvo línea base y huecos) con la hora de recepción, recortando a `MAX_ALERTS`.
   - `pub fn recent_alerts(…)` — Recent events as ready-to-draw lines, **newest first** (RF-19), already filtered.
-  - `fn alert_line(&self, event: &Event, received: DateTime<Utc>) -> Option<AlertLine>` — Traduce un `Event` del diff a la línea de aviso de la UI: nombre del objetivo, mapa (rol por el prefijo del id), tipo, clan y colores.
+  - `fn alert_line(&self, event: &Event, received: Timestamp) -> Option<AlertLine>` — Traduce un `Event` del diff a la línea de aviso de la UI: nombre del objetivo, mapa (rol por el prefijo del id), tipo, clan y colores.
 - `pub fn retain_route_event(events: &mut std::sync::Arc<Vec<Event>>, event: &Event)` — Shares the annotation retention rule with the worker's prepared route snapshot.
 - `pub enum AlertKind` — What happened, for the alert widget.
 - `pub struct AlertLine` — One line of the alert widget.
@@ -739,7 +747,7 @@ Which team the player is on, as arcdps sees it (RF-03a).
 **APIs externas:** `nexus::event`, `nexus::event::arc::AgentUpdate`
 
 
-### `crates/addon/src/assignment.rs` (195 líneas)
+### `crates/addon/src/assignment.rs` (193 líneas)
 
 Detects scheduled WvW team reassignment without polling global match data every frame.
 
@@ -754,9 +762,9 @@ Detects scheduled WvW team reassignment without polling global match data every 
   - `pub fn reset_after_rotation(&mut self)` — Olvida horas límite y esperas para empezar de cero tras una reasignación.
   - `fn refresh_timers<T: Transport>(…)` — Pide los temporizadores de reasignación a la API (como mucho cada 30 min; 60 s tras un error) y guarda las horas NA/EU.
 - `pub fn reset_tracking_for_assignment(…)` — Si cambió el match tras la reasignación, reinicia diff, vigilante y ciclo de seguimiento del Dashboard (historial y avisos). Devuelve si reinició.
-- `fn parse_deadline(value: &str) -> Result<DateTime<Utc>, ApiError>` — Fecha RFC 3339 de un temporizador a UTC; error de parseo si no es válida.
+- `fn parse_deadline(value: &str) -> Result<Timestamp, ApiError>` — Fecha RFC 3339 de un temporizador a UTC; error de parseo si no es válida.
 
-**Usa (interno):** `crate::worker`, `gw2lurker_core::diff`
+**Usa (interno):** `crate::worker`, `gw2lurker_core::diff`, `gw2lurker_core::Timestamp`
 
 **Tests (3):** `rf03d_expired_assignment_confirms_rotation_when_match_leaves_overview`, `rf03d_expired_assignment_keeps_tracking_if_match_is_still_live`, `rf03d_future_assignment_does_not_poll_matches_overview`
 
@@ -774,7 +782,7 @@ Detects scheduled WvW team reassignment without polling global match data every 
 - `fn log_join_failure(handle: JoinHandle<()>)` — Hace join de un hilo y registra en el log si terminó con pánico.
 
 
-### `crates/addon/src/catalog.rs` (521 líneas)
+### `crates/addon/src/catalog.rs` (711 líneas)
 
 The static catalogues of the API: objectives, maps and guild names.
 
@@ -790,48 +798,60 @@ The static catalogues of the API: objectives, maps and guild names.
 - `fn guild_lookup_failures() -> &'static Mutex<GuildLookupFailures>` — Acceso perezoso al registro global de fallos de clanes.
 - `fn static_data_retry_due(last_attempt: Option<Instant>, now: Instant) -> bool` — Si ya toca reintentar un catálogo estático (nunca intentado o hace ≥ 60 s).
 - `pub fn guild_label(info: &gw2lurker_api::GuildInfo) -> String` — `[TAG] Nombre`, the way the game shows a guild.
-- `pub fn resolve_guild_names(…)` — Names of the guilds in the matchup: from **this session's file** (`temp.json`), from the settings, then from the API.
+- `pub fn resolve_guild_names(…)` — Names of the guilds in the matchup: from **the session's memory** (`session_names`), from the settings, then from the API.
 - `pub fn world_names(api: &Api<WinHttpTransport>) -> BTreeMap<u32, String>` — Names of the old servers, fetched once per session.
   - `struct WorldCache` — Caché de nombres de mundo (`/v2/worlds`) y hora del último intento.
 - `pub fn maps_for(api: &Api<WinHttpTransport>) -> Vec<gw2lurker_core::WvwMap>` — WvW map geometries, fetched once per session (they never change). `None` means the API has not answered yet: the map tab says so instead of drawing an empty box, and the next attempt follows a short r…
   - `struct MapCache` — Caché de las geometrías WvW clásicas y beta (`/v2/maps`) y hora del último intento.
 - `pub fn objectives_for(api: &Api<WinHttpTransport>) -> Result<Vec<ObjectiveInfo>, String>` — Objetivos WvW (`/v2/wvw/objectives`) en el idioma activo; se piden una vez por sesión y al cambiar de idioma.
-- `pub fn tiles_dir() -> Option<std::path::PathBuf>` — Directory of the map tiles inside the addon's folder.
+- `pub fn tiles_dir() -> Option<std::path::PathBuf>` — Directory of the map tiles inside the addon's local cache.
+- `pub fn tiles_dir_in(local_app_data: &std::path::Path) -> std::path::PathBuf` — `<LocalAppData>\gw2_lurker\tiles`, split out so it can be tested without the API.
 - `const TILE_CONTINENT` — Continent and floor of the WvW maps on the tile server.
 - `const TILE_FLOOR` — Planta del servidor de teselas usada para los mapas WvW («1»).
 - `const TILE_CACHE_TTL` — Edad máxima de caché de una tesela normal antes de pedirla de nuevo (24 h).
 - `pub const MIN_TILE_BYTES` — Tamaño mínimo de un fichero para tratarlo como tesela completa (1 KB).
 - `static TILE_REVISION` — Generación actual de la caché de teselas para invalidar texturas sin E/S en cada fotograma.
+- `struct TileDataCache` — Caché en memoria de los bytes JPG de las teselas, por coordenada y con tope de entradas.
+- `impl TileDataCache`
+  - `fn get(&self, x: u32, y: u32) -> Option<std::sync::Arc<[u8]>>` — Devuelve los bytes ya cacheados de una tesela, si están.
+  - `fn insert(&mut self, x: u32, y: u32, bytes: Vec<u8>) -> bool` — Guarda los bytes de una tesela (renovándola si ya estaba) y dice si entró.
+- `static TILE_DATA` — Acceso perezoso a `TILE_DATA`, recuperándose de un mutex envenenado.
+- `fn tile_data() -> &'static Mutex<TileDataCache>` — Acceso perezoso a `TILE_DATA`, recuperándose de un mutex envenenado.
+- `pub fn tile_bytes(x: u32, y: u32) -> Option<std::sync::Arc<[u8]>>` — Bytes de una tesela ya descargada, para que el render cree la textura sin E/S.
 - `pub fn tile_revision() -> u64` — Generación actual de la caché de teselas para invalidar texturas sin E/S en cada fotograma.
 - `pub fn tile_path(x: u32, y: u32) -> Option<std::path::PathBuf>` — File of one tile. The name has every coordinate so a cache can be inspected by hand, and the continent is in it too: a tile of another continent is not the same tile.
 - `pub fn tile_url(x: u32, y: u32) -> String` — URL of one tile on the official tile server.
+- `fn migrate_legacy_tiles()` — Moves tiles cached by older versions from Documents to [`tiles_dir`] and drops the old folder.
+- `fn move_tiles(legacy: &std::path::Path, target: &std::path::Path) -> usize` — Moves the `.jpg` files from `legacy` to `target`, returning how many left the old folder.
 - `fn forget_stale_tiles(keep_prefix: &str)` — Deletes tiles saved by older versions, whose names did not carry the continent.
-- `pub fn ensure_tiles(maps: &[gw2lurker_core::WvwMap])` — Downloads the tiles of the maps that are not in the cache yet, on its own thread.
+- `pub fn ensure_tiles(maps: &[gw2lurker_core::WvwMap])` — Loads cached tiles into memory and downloads stale ones on a background thread.
 - `fn tile_needs_refresh(…)` — Si una tesela beta debe renovarse siempre o una normal alcanzó su TTL.
   - `mod ified`
 
-**Usa (interno):** `crate::background`, `crate::config`, `crate::i18n`, `crate::net`, `crate::request_save`, `crate::runtime`, `crate::session_names`, `crate::worker`, `gw2lurker_api::GuildInfo`, `gw2lurker_api::Transport`, `gw2lurker_core::FollowList`, `gw2lurker_core::Frame`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::project`, `gw2lurker_core::WvwMap`
+**Usa (interno):** `crate::background`, `crate::config`, `crate::ffi`, `crate::i18n`, `crate::net`, `crate::request_save`, `crate::runtime`, `crate::session_names`, `crate::worker`, `gw2lurker_api::GuildInfo`, `gw2lurker_api::Transport`, `gw2lurker_core::FollowList`, `gw2lurker_core::Frame`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::project`, `gw2lurker_core::WvwMap`
 
-**APIs externas:** `https://tiles.guildwars2.com/{TILE_CONTINENT}/{TILE_FLOOR}/{}/{x}/{y}.jpg`, `disco: fs::read_dir`, `disco: fs::remove_file`, `disco: fs::metadata`, `disco: fs::create_dir_all`, `disco: fs::write`, `disco: fs::rename`
+**APIs externas:** `https://tiles.guildwars2.com/{TILE_CONTINENT}/{TILE_FLOOR}/{}/{x}/{y}.jpg`, `disco: fs::remove_dir`, `disco: fs::read_dir`, `disco: fs::create_dir_all`, `disco: fs::remove_file`, `disco: fs::rename`, `disco: fs::copy`, `disco: fs::metadata`, `disco: fs::read`, `disco: fs::write`
 
-**Tests (6):** `rf20_a_guild_is_named_with_its_tag`, `rf20_transient_guild_lookup_errors_are_retried_after_a_cooldown`, `rf20_non_retryable_guild_errors_are_not_requested_again`, `rf20_static_catalogues_retry_after_a_cooldown_not_every_poll`, `p05_seared_map_tiles_are_always_refreshed`, `p06_cached_tiles_expire_daily_but_recent_tiles_are_reused`
+**Tests (10):** `rf20_a_guild_is_named_with_its_tag`, `rf20_transient_guild_lookup_errors_are_retried_after_a_cooldown`, `rf20_non_retryable_guild_errors_are_not_requested_again`, `rf20_static_catalogues_retry_after_a_cooldown_not_every_poll`, `p05_seared_map_tiles_are_always_refreshed`, `p06_cached_tiles_expire_daily_but_recent_tiles_are_reused`, `rf37_renderer_keeps_a_safe_snapshot_while_worker_replaces_tile_bytes`, `rf37_tiles_cache_lives_outside_documents`, `rf37_legacy_tiles_are_moved_out_of_documents`, `rf37_migrating_tiles_keeps_the_already_cached_copy`
 
 
-### `crates/addon/src/clock.rs` (62 líneas)
+### `crates/addon/src/clock.rs` (74 líneas)
 
 Clock times as the player sees them.
 
 **Contenido:**
 
-- `pub fn clock(at: DateTime<Utc>) -> String` — `HH:MM` in the player's local time.
-- `pub fn clock_seconds(at: DateTime<Utc>) -> String` — `HH:MM:SS` in the player's local time, for the alert lines where seconds matter.
-- `pub fn local(at: DateTime<Utc>) -> DateTime<Local>` — An instant from the API, moved to the machine's timezone.
-- `fn from_utc(seconds: i64, nanos: u32) -> Option<DateTime<Utc>>` — The same instant built from a UTC timestamp, for the tests.
+- `fn local_zone() -> &'static TimeZone` — The machine's timezone, resolved once: the field is only read.
+- `pub fn clock(at: Timestamp) -> String` — `HH:MM` in the player's local time.
+- `pub fn clock_seconds(at: Timestamp) -> String` — `HH:MM:SS` in the player's local time, for the alert lines where seconds matter.
+- `pub fn local(at: Timestamp) -> ZonedDateTime` — An instant from the API, moved to the machine's timezone.
+
+**Usa (interno):** `gw2lurker_core::Timestamp`
 
 **Tests (2):** `rf19_the_clock_uses_the_players_timezone_and_not_utc`, `rf19_the_same_instant_is_formatted_the_same_way_twice`
 
 
-### `crates/addon/src/config/mod.rs` (556 líneas)
+### `crates/addon/src/config/mod.rs` (557 líneas)
 
 Addon configuration, stored as JSON in the addon directory (RF-41).
 
@@ -877,7 +897,7 @@ Addon configuration, stored as JSON in the addon directory (RF-41).
 - `pub fn save(config: &Config) -> io::Result<()>` — Writes the settings atomically and keeps the previous file as `settings.json.bak`.
 - `mod tests`
 
-**Usa (interno):** `crate::ADDON_DIR`, `crate::ffi`, `crate::guild_index`, `crate::worker`, `gw2lurker_core::AlertFilter`, `gw2lurker_core::FollowList`, `gw2lurker_core::Match`, `gw2lurker_core::model`, `gw2lurker_core::normalize_guild_id`, `gw2lurker_core::Roster`
+**Usa (interno):** `crate::ADDON_DIR`, `crate::ffi`, `crate::guild_index`, `crate::worker`, `gw2lurker_core::AlertFilter`, `gw2lurker_core::FollowList`, `gw2lurker_core::Match`, `gw2lurker_core::model`, `gw2lurker_core::normalize_guild_id`, `gw2lurker_core::Roster`, `gw2lurker_core::Timestamp`
 
 **APIs externas:** `nexus::paths::get_addon_dir`, `disco: fs::create_dir_all`, `disco: fs::copy`, `disco: fs::read_to_string`, `disco: fs::rename`, `disco: fs::write`, `serde_json::from_str`, `serde_json::to_string_pretty`
 
@@ -938,13 +958,13 @@ What the worker writes to the log, apart from `worker` itself so that file stays
 - `pub fn changed(last: &mut Option<String>, line: &str) -> bool` — Whether `line` is different from the last one written in this slot, remembering it if so.
 - `fn watched_key(selection: &Selection, match_id: Option<&str>) -> String` — What identifies the watched matchup: id, region and selection, and nothing that moves.
 - `pub fn log_watched_matchup(…)` — Says which matchup is being watched, and what came out of the poll.
-- `pub fn last_claim_of(live: &[Match], match_id: Option<&str>) -> Option<DateTime<Utc>>` — `claimed_at` comes from the API and is the game's clock, not ours (measured: the newest claim of `1-1` was 21:02 UTC while other matchups were at 21:10, which is the difference between «the addon is s…
+- `pub fn last_claim_of(live: &[Match], match_id: Option<&str>) -> Option<Timestamp>` — `claimed_at` comes from the API and is the game's clock, not ours (measured: the newest claim of `1-1` was 21:02 UTC while other matchups were at 21:10, which is the difference between «the addon is s…
 - `fn heartbeat_due(last: &mut Option<Instant>, now: Instant) -> bool` — Whether the heartbeat is due: the first poll writes it (it proves the worker is up) and then one every [`HEARTBEAT_EVERY`].
 - `pub fn heartbeat(…)` — A line every five minutes with what the last poll saw.
 - `pub fn log_where(configured: Option<u32>, match_id: Option<&str>, live: &[Match])` — Says, once per change, where the game says the player is and which team the addon watches.
   - `type Key` — (equipo configurado, shard de Mumble, color de Mumble)
 
-**Usa (interno):** `crate::clock`, `crate::ffi`, `gw2lurker_core::diff`, `gw2lurker_core::model`, `gw2lurker_core::select`
+**Usa (interno):** `crate::clock`, `crate::ffi`, `gw2lurker_core::diff`, `gw2lurker_core::model`, `gw2lurker_core::select`, `gw2lurker_core::Timestamp`
 
 **Tests (3):** `t35_a_state_line_is_written_once_until_it_changes`, `t35_the_watched_line_still_says_which_region_is_being_watched`, `t35_the_heartbeat_is_one_line_per_interval_whatever_the_poll_interval`
 
@@ -1019,7 +1039,7 @@ Reads what Nexus and Mumble expose. The only place with `unsafe`.
 **Tests (4):** `rf03a_character_name_comes_out_of_the_identity_json`, `rf03a_identity_without_name_is_none`, `rf03a_the_character_comes_from_the_identity_and_not_from_the_game_name`, `rf03a_the_team_colour_comes_out_of_the_identity_json`
 
 
-### `crates/addon/src/ffi/paths.rs` (109 líneas)
+### `crates/addon/src/ffi/paths.rs` (140 líneas)
 
 Where the addon keeps its data.
 
@@ -1027,15 +1047,18 @@ Where the addon keeps its data.
 
 - `struct Guid` — `FOLDERID_Documents` = `{FDD39AD0-238F-46AF-ADB4-6C85480369C7}`.
 - `const FOLDERID_DOCUMENTS` — GUID de la carpeta Documentos del usuario para `SHGetKnownFolderPath`.
+- `const FOLDERID_LOCAL_APP_DATA` — `FOLDERID_LocalAppData` = `{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}`.
 - `const KF_FLAG_DEFAULT` — Flags por defecto de `SHGetKnownFolderPath` (0).
 - `pub fn documents() -> Option<PathBuf>` — The user's Documents folder, honouring a OneDrive redirect.
+- `pub fn local_app_data() -> Option<PathBuf>` — The user's local app data folder (`%LOCALAPPDATA%`), which OneDrive does not sync.
+- `fn known_folder(folder: &Guid) -> Option<PathBuf>` — Resolves a `FOLDERID_*` constant to an existing folder.
 
 **APIs externas:** `Win32: SHGetKnownFolderPath (shell32)`, `Win32: CoTaskMemFree (ole32)`
 
-**Tests (2):** `documents_is_an_existing_folder`, `the_guid_matches_the_documented_value`
+**Tests (4):** `documents_is_an_existing_folder`, `local_app_data_is_an_existing_folder`, `the_guid_matches_the_documented_value`, `the_local_app_data_guid_matches_the_documented_value`
 
 
-### `crates/addon/src/guild_index.rs` (414 líneas)
+### `crates/addon/src/guild_index.rs` (415 líneas)
 
 Descarga del índice de nombres de clan (`guild-names.json`) desde el repositorio de distribución.
 
@@ -1062,7 +1085,7 @@ Descarga del índice de nombres de clan (`guild-names.json`) desde el repositori
   - `fn default() -> Self` — Límites por defecto al descomprimir: 64 entradas y 64 MB.
 - `fn unpack(bytes: &[u8], limits: Limits) -> Result<Vec<u8>, String>` — Bytes of `guild-names.json` inside the archive. Pure, so it can be tested with a fixture.
 
-**Usa (interno):** `crate::background`, `crate::config`, `crate::md5`, `crate::names`, `crate::net`, `gw2lurker_api::ApiError`, `gw2lurker_api::Transport`
+**Usa (interno):** `crate::background`, `crate::config`, `crate::md5`, `crate::names`, `crate::net`, `gw2lurker_api::ApiError`, `gw2lurker_api::Transport`, `gw2lurker_core::Timestamp`
 
 **APIs externas:** `https://raw.githubusercontent.com/cbart-cmd/gw2addonsreleases/main/gw2_lurker_guilds.zip`, `disco: fs::create_dir_all`, `serde_json::from_slice`
 
@@ -1314,46 +1337,44 @@ Guild search for the follow selector (T-44).
 **Tests (3):** `t44_a_search_is_not_started_on_top_of_another`, `t44_the_results_on_screen_survive_a_new_search`, `t44_only_guild_ids_are_looked_up`
 
 
-### `crates/addon/src/session_names.rs` (167 líneas)
+### `crates/addon/src/session_names.rs` (112 líneas)
 
-Nombres de los clanes que han reclamado algo **en esta sesión**, en `temp.json` (RF-20b).
+Nombres de los clanes que han reclamado algo **en esta sesión** (RF-20b).
 
 **Contenido:**
 
-- `pub const FILE` — Fichero de la sesión dentro de la carpeta del addon.
-- `pub const MAX_NAMES` — Tope de seguridad: una sesión muy larga no debe dejar un fichero enorme.
+- `pub const MAX_NAMES` — Tope de seguridad: una sesión muy larga no debe crecer sin freno.
 - `static SLOT` — Acceso perezoso a `SLOT`.
 - `fn slot() -> &'static Mutex<BTreeMap<String, String>>` — Acceso perezoso a `SLOT`.
-- `pub fn path() -> Option<PathBuf>` — Ruta del fichero, o `None` si la carpeta del addon no está disponible.
-- `pub fn reset()` — Vacía la sesión y **borra** el fichero: se llama al cargar el addon, así que cada vez que se entra al juego se empieza de cero.
+- `pub fn reset()` — Vacía la sesión: se llama al cargar el addon, así que cada vez que se entra al juego se empieza de cero.
 - `pub fn all() -> BTreeMap<String, String>` — Copia de lo que hay en la sesión, para publicarlo con el dashboard.
 - `fn normalize_names(names: &BTreeMap<String, String>) -> BTreeMap<String, String>` — Copia un mapa id→nombre con los ids normalizados (gana el primero si chocan).
-- `pub fn merge(names: &BTreeMap<String, String>) -> bool` — Añade los nombres que faltaban. Devuelve `true` si creció (y hay que escribir el fichero).
-- `pub fn save() -> std::io::Result<usize>` — Escribe la sesión en `temp.json`. Devuelve cuántos nombres hay.
-- `pub fn save_to(path: &std::path::Path, names: &BTreeMap<String, String>) -> std::io::Result<()>` — [`save`] contra una ruta dada, para poder probarlo sin tocar los ficheros del jugador.
+- `pub fn merge(names: &BTreeMap<String, String>)` — Añade los nombres que faltaban, hasta el tope. Los ids repetidos conservan el primer nombre.
 
-**Usa (interno):** `crate::config`, `gw2lurker_core::normalize_guild_id`
+**Usa (interno):** `gw2lurker_core::normalize_guild_id`
 
-**APIs externas:** `disco: fs::remove_file`, `disco: fs::write`, `disco: fs::rename`, `serde_json::to_vec`
-
-**Tests (3):** `rf20b_the_session_file_is_written_and_read_back`, `rf20b_session_name_ids_are_normalized`, `rf20b_the_session_never_grows_past_the_cap`
+**Tests (2):** `rf20b_session_name_ids_are_normalized`, `rf20b_the_session_is_kept_in_memory_until_the_cap`
 
 
-### `crates/addon/src/team.rs` (359 líneas)
+### `crates/addon/src/team.rs` (496 líneas)
 
 Which team the current **account** plays for (RF-03a).
 
 **Contenido:**
 
+- `fn name(value: Option<&str>) -> Option<&str>` — Trims a name and treats a blank one as missing.
 - `pub fn key(account: Option<&str>, character: Option<&str>) -> Option<String>` — Key the team is saved under: the **account** wins; the character is the fallback while arcdps has not said which account we are in, or is not installed.
 - `pub fn current_key() -> Option<String>` — Key of the player playing right now, or `None` if neither source has an answer yet.
 - `pub fn selected_in(config: &Config) -> Option<u32>` — Team of the current account, reading an already-locked configuration.
-- `pub fn resolve(…)` — The actual rule, pure so it can be tested without Nexus: the manual override wins, then the entry under the current key, which is the account (or the character only while arcdps has not said which acc…
+- `pub fn resolve(…)` — The actual rule, pure so it can be tested without Nexus: the manual override wins, then the entry under the account. While arcdps has not said which account we are in (or is not installed), the charac…
 - `pub fn remember_in(config: &mut Config, team_id: u32)` — Remembers the team for the current account and clears the manual override.
 - `pub fn forget_in(config: &mut Config)` — Forgets the team of the current account.
-- `fn remember_under(config: &mut Config, key: Option<&str>, team_id: u32)` — The rule behind [`remember_in`], pure so it can be tested: the pick is saved under the same key [`resolve`] reads, and it replaces a manual override, which would hide it otherwise.
-- `fn forget_under(config: &mut Config, key: Option<&str>)` — The rule behind [`forget_in`]: it clears the key [`resolve`] reads and no other.
+- `pub fn settle_in(config: &mut Config)` — Promotes the current character's saved team to the account once arcdps knows it.
+- `fn promote(roster: &mut Roster, account: Option<&str>, character: Option<&str>)` — The rule behind [`settle_in`], pure so it can be tested without Nexus.
+- `fn remember_under(…)` — The rule behind [`remember_in`], pure so it can be tested: the pick is saved under the same key [`resolve`] reads first, and it replaces a manual override, which would hide it otherwise. With the acco…
+- `fn forget_under(config: &mut Config, account: Option<&str>, character: Option<&str>)` — The rule behind [`forget_in`]: it clears both keys [`resolve`] may read for this identity.
 - `pub fn selected() -> Option<u32>` — Team of the current account. Locks the configuration: never call it with a guard alive.
+- `pub fn settle()` — Promotes the current character's entry to the account. Locks the configuration.
 - `pub fn remember(team_id: u32)` — Remembers the team for the current account. Locks the configuration.
 - `pub fn forget()` — Forgets the team of the current account. Locks the configuration.
 - `pub fn automatic_name(language: &str, team_id: u32) -> String` — Name the team has in the bundled tables for a language (no override).
@@ -1361,10 +1382,10 @@ Which team the current **account** plays for (RF-03a).
 
 **Usa (interno):** `crate::arc_team`, `crate::config`, `crate::ffi`, `crate::runtime`, `gw2lurker_core::bundled`, `gw2lurker_core::Roster`
 
-**Tests (9):** `rf03f_a_translation_belongs_to_one_team`, `rf03a_override_wins_over_the_roster`, `rf03a_the_team_is_remembered_per_account_and_shared_by_its_characters`, `rf03a_a_character_entry_is_not_read_once_the_account_is_known`, `rf03a_picking_a_team_saves_it_under_the_account_only`, `rf03a_forgetting_clears_the_key_that_was_read_and_nothing_else`, `rf03f_the_players_translation_wins_over_the_bundled_one`, `rf03f_writing_the_automatic_name_is_not_an_override`, `rf03f_the_old_single_alias_is_still_honoured`
+**Tests (14):** `rf03f_a_translation_belongs_to_one_team`, `rf03a_override_wins_over_the_roster`, `rf03a_the_team_is_remembered_per_account_and_shared_by_its_characters`, `rf03a_a_character_entry_is_the_fallback_until_the_account_has_one`, `rf03a_the_account_entry_wins_over_the_character_fallback`, `rf03a_a_pick_saved_before_arcdps_knew_the_account_is_promoted`, `rf03a_promotion_does_not_touch_other_characters_or_accounts`, `rf03a_promotion_keeps_the_account_entry_and_drops_a_stale_character_one`, `rf03a_without_an_account_or_character_there_is_nothing_to_promote`, `rf03a_picking_a_team_saves_it_under_the_account_only`, `rf03a_forgetting_clears_both_keys_of_the_current_identity_and_nothing_else`, `rf03f_the_players_translation_wins_over_the_bundled_one`, `rf03f_writing_the_automatic_name_is_not_an_override`, `rf03f_the_old_single_alias_is_still_honoured`
 
 
-### `crates/addon/src/ui/alerts.rs` (750 líneas)
+### `crates/addon/src/ui/alerts.rs` (754 líneas)
 
 Alert widget (T-13, RF-19): the recent captures and claims, newest first.
 
@@ -1383,7 +1404,7 @@ Alert widget (T-13, RF-19): the recent captures and claims, newest first.
 - `pub fn body(ui: &Ui, alerts: &[AlertLine], context: &LineContext<'_>) -> Option<String>` — Body of the *Alerts* tab: what just happened, so it is readable during a fight.
 - `pub fn log_body(ui: &Ui, alerts: &[AlertLine], context: &LineContext<'_>) -> Option<String>` — Body of the *Alert log* tab: the whole session, scrolling if needed.
 - `fn draw_faded_lines(…)` — One line per alert, each preceded by the drawing of what was taken (T-47).
-- `pub fn within(lines: &[AlertLine], now: DateTime<Utc>, minutes: i64) -> Vec<AlertLine>` — The lines still worth a place in the widget: those that arrived in the last `minutes`.
+- `pub fn within(lines: &[AlertLine], now: Timestamp, minutes: i64) -> Vec<AlertLine>` — The lines still worth a place in the widget: those that arrived in the last `minutes`.
 - `pub fn draw_popup(…)` — Dibuja el emergente sin cromo; solo captura el ratón durante la colocación.
 - `fn build_popup_window<T: AsRef<str>>(…)` — Dibuja el emergente y guarda su posición antes de que imgui cierre la ventana.
 - `fn draw_line(…)` — One line, in coloured pieces. Returns `true` when the player clicked it and it names a guild.
@@ -1403,7 +1424,7 @@ Alert widget (T-13, RF-19): the recent captures and claims, newest first.
 **Tests (11):** `rf19d_placement_remembers_the_popup_position_not_the_parent`, `rnf01_popup_stack_and_native_draw_budget`, `rf19_the_widget_forgets_what_is_old`, `rf19d_every_alert_the_player_follows_can_be_interrupted`, `rf19_a_flip_names_both_colours`, `rf21_claims_name_the_guild`, `rf19_unclaim_says_released`, `rf19_the_map_is_drawn_in_its_own_colour_and_the_rest_in_grey`, `rf19f_line_uses_my_team_and_marks_high_value`, `rf19f_relative_age_uses_seconds_minutes_and_hours`, `rf19_the_owner_colours_are_told_apart`
 
 
-### `crates/addon/src/ui/follow.rs` (627 líneas)
+### `crates/addon/src/ui/follow.rs` (628 líneas)
 
 Followed guilds selector (T-44).
 
@@ -1434,7 +1455,7 @@ Followed guilds selector (T-44).
 - `fn team_label(team: u32) -> String` — Name of a team as the player knows it: their own translation first, then the bundled name from `data/wvw-teams.json`, and the id in brackets to disambiguate.
 - `pub fn region_of(candidates: &[Candidate], team: Option<u32>) -> Option<Region>` — Region of the configured team, for the search thread.
 
-**Usa (interno):** `crate::clock`, `crate::config`, `crate::i18n`, `crate::names`, `crate::search`, `crate::session_names`, `crate::team`, `crate::worker`, `gw2lurker_core::model`, `gw2lurker_core::normalize_guild_id`, `super::guilds`
+**Usa (interno):** `crate::clock`, `crate::config`, `crate::i18n`, `crate::names`, `crate::search`, `crate::session_names`, `crate::team`, `crate::worker`, `gw2lurker_core::model`, `gw2lurker_core::normalize_guild_id`, `gw2lurker_core::Timestamp`, `super::guilds`
 
 **APIs externas:** `nexus::imgui`, `nexus::imgui::CollapsingHeader`, `imgui::CollapsingHeader`, `imgui (dibuja con &Ui)`
 
@@ -1459,7 +1480,7 @@ Guilds of the matchup and the history of the chosen one (T-37, T-38; RF-71, RF-7
 - `fn draw_group(ui: &Ui, heading: &'static str, rows: &[gw2lurker_core::matchup::ClaimRow])` — Dibuja un bloque del historial con título: hora, objetivo y mapa de cada reclamo.
 - `fn map_label(role: MapRole) -> &'static str` — Nombre traducido de un mapa por su rol (Eternos, alpinos, desierto).
 
-**Usa (interno):** `crate::clock`, `crate::i18n`, `gw2lurker_core::matchup`
+**Usa (interno):** `crate::clock`, `crate::i18n`, `gw2lurker_core::matchup`, `gw2lurker_core::Timestamp`
 
 **APIs externas:** `nexus::imgui`, `nexus::imgui::ChildWindow`, `nexus::imgui::Selectable`, `nexus::imgui::InputText`, `imgui::ChildWindow`, `imgui::Selectable`, `imgui::InputText`, `imgui (dibuja con &Ui)`
 
@@ -1528,7 +1549,7 @@ Simplified map of one WvW map (T-14, RF-30).
 - `pub fn map_label(role: MapRole) -> &'static str` — El nombre del mapa en el idioma activo: lo comparten la pestaña y la cabecera del widget.
 - `mod tests`
 
-**Usa (interno):** `crate::clock`, `crate::i18n`, `gw2lurker_core::i18n`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::project`, `gw2lurker_core::route`, `super::icons`, `super::navigation`, `super::theme`
+**Usa (interno):** `crate::clock`, `crate::i18n`, `gw2lurker_core::i18n`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::project`, `gw2lurker_core::route`, `gw2lurker_core::Timestamp`, `super::icons`, `super::navigation`, `super::theme`
 
 **APIs externas:** `nexus::imgui`, `nexus::imgui::DrawListMut`, `imgui::DrawListMut`, `imgui (dibuja con &Ui)`
 
@@ -1576,18 +1597,18 @@ Prepared geometry for B - Estela (T-52), independent of Nexus.
 **Usa (interno):** `gw2lurker_core::Route`, `super::ClaimRow`, `super::project`, `super::route`
 
 
-### `crates/addon/src/ui/map/tests.rs` (690 líneas)
+### `crates/addon/src/ui/map/tests.rs` (683 líneas)
 
 Tests of the map tab: projection, hover, tiles and proportions.
 
-**Usa (interno):** `crate::clock`, `crate::worker`, `gw2lurker_core::i18n`, `gw2lurker_core::Match`, `gw2lurker_core::matchup`, `gw2lurker_core::project`, `gw2lurker_core::Route`, `gw2lurker_core::RouteOrigin`, `gw2lurker_core::RouteStep`, `super::route`, `super::scene`
+**Usa (interno):** `crate::clock`, `crate::worker`, `gw2lurker_core::i18n`, `gw2lurker_core::Match`, `gw2lurker_core::matchup`, `gw2lurker_core::project`, `gw2lurker_core::Route`, `gw2lurker_core::RouteOrigin`, `gw2lurker_core::RouteStep`, `gw2lurker_core::Timestamp`, `super::route`, `super::scene`
 
 **APIs externas:** `serde_json::from_str`
 
 **Tests (19):** `rf32a_the_drawn_route_includes_zero_and_keeps_claim_numbering`, `rf30_the_map_keeps_the_real_proportions`, `p05_seared_borderlands_static_objectives_fit_the_verified_map_box`, `p05_seared_borderlands_map_id_supports_all_three_mumble_roles`, `p05_seared_borderlands_1654_is_offered_for_blue_and_green_roles`, `p05_seared_borderlands_1651_is_detected_as_green_from_api_name`, `rf32_the_heading_is_the_last_jump_and_only_when_it_means_something`, `rf30_the_closest_objective_wins_the_hover`, `rf30_only_the_inside_of_the_board_has_hover`, `rf30a_scoring_objectives_are_the_only_ones_drawn`, `rf30b_missing_objective_state_does_not_get_a_high_value_ring`, `rf30_the_unknown_map_defaults_to_center_before_drawing_the_selector`, `rf30_the_hover_says_who_and_when_and_leaves_the_name_out`, `rf30_the_hover_without_a_claim_only_says_unclaimed`, `rf30b_an_objective_owned_without_claim_keeps_its_colour_on_the_hover`, `rf31_the_guild_menu_is_the_followed_ones_and_then_the_latest_five`, `rf31_the_guild_menu_without_anything_to_offer_is_empty`, `rf35_a_route_that_crosses_maps_says_jump_to`, `rf32_the_cross_map_summary_lists_claims_without_inventing_an_origin`
 
 
-### `crates/addon/src/ui/map/tiles.rs` (219 líneas)
+### `crates/addon/src/ui/map/tiles.rs` (210 líneas)
 
 **Contenido:**
 
@@ -1600,7 +1621,7 @@ Tests of the map tab: projection, hover, tiles and proportions.
 - `static TILE_TEXTURES` — Texturas ImGui por coordenada y generación de los ficheros en caché.
 - `const TILES_PER_FRAME` — How many tiles may be created in one frame. The first time the tab is opened the map fills in over a few frames instead of stalling the game.
 - `static TILE_BUDGET` — What is left of that allowance in the current frame. Reset by [`draw_tiles`].
-- `fn tile_texture(x: u32, y: u32) -> Option<nexus::imgui::TextureId>` — Texture of one tile, loading it from the disk cache the first time it is needed.
+- `fn tile_texture(x: u32, y: u32) -> Option<nexus::imgui::TextureId>` — Texture of one tile, loading its bytes prepared by the background worker.
 - `const TILE_RETRY` — How long a tile that failed is left alone before trying again.
 - `fn failures() -> &'static std::sync::Mutex<BTreeMap<(u32, u32), std::time::Instant>>` — When each tile failed last, so neither the budget nor the log repeats it every frame.
 - `fn failed_recently(x: u32, y: u32) -> bool` — Si la carga de esa tesela falló hace menos de `TILE_RETRY` (no reintentar aún).
@@ -1610,10 +1631,10 @@ Tests of the map tab: projection, hover, tiles and proportions.
 
 **Usa (interno):** `crate::catalog`, `gw2lurker_core::project`
 
-**APIs externas:** `nexus::imgui::DrawListMut`, `nexus::imgui::TextureId`, `nexus::texture::get_texture_or_create_from_file`, `disco: fs::metadata`, `imgui::DrawListMut`, `imgui::TextureId`
+**APIs externas:** `nexus::imgui::DrawListMut`, `nexus::imgui::TextureId`, `nexus::texture::get_texture_or_create_from_memory`, `imgui::DrawListMut`, `imgui::TextureId`
 
 
-### `crates/addon/src/ui/map/timeline_tests.rs` (128 líneas)
+### `crates/addon/src/ui/map/timeline_tests.rs` (130 líneas)
 
 Native timeline state tests without Nexus or a running game.
 
@@ -1625,7 +1646,7 @@ Native timeline state tests without Nexus or a running game.
   - `fn refresh(&mut self)` — Emulates preparation on the worker, not inside the UI view.
   - `fn view<'a>(&'a self, guild: Option<&'a str>, revision: i64) -> View<'a>` — Gives the cache a deterministic worker revision.
 
-**Usa (interno):** `crate::ui`, `super::super`
+**Usa (interno):** `crate::ui`, `gw2lurker_core::SignedDuration`, `super::super`
 
 **Tests (3):** `rf36_estela_hidden_map_and_changed_guild_pause_playback`, `rf36_estela_mouse_selection_uses_time_and_keeps_unknown_times_separate`, `rf36_estela_refresh_preserves_the_inspected_claim_and_reuses_geometry`
 
@@ -1651,7 +1672,7 @@ Session cache and native timeline controls for B - Estela (T-53).
 - `fn pick_at(trail: &Trail<'_>, x: f32, unknown: bool) -> Option<usize>` — Nearest observation in the chosen time lane; ties keep the stable step order.
 - `fn controls(ui: &Ui, state: &mut Session)` — Native controls precede the map so their draw list is dropped before drawing the board.
 - `fn window_label(window: Window) -> &'static str` — Translation key for each non-persistent trail window.
-- `pub fn duration(dt: chrono::TimeDelta) -> String` — Interval formatting, shared by timeline and route tooltips.
+- `pub fn duration(dt: SignedDuration) -> String` — Interval formatting, shared by timeline and route tooltips.
 - `pub fn track(ui: &Ui, state: &mut Session)` — Real-time axis plus an explicit separate lane for unknown timestamps. Draws the real temporal axis, kept separate from localized controls for native measurements.
 - `mod tests`
 
@@ -1669,14 +1690,14 @@ Acceptance of the prepared B scene without calling Nexus.
 - `pub fn fixtures() -> (Vec<ObjectiveInfo>, Vec<WvwMap>)` — Real catalogues used for map projection and objective coordinates.
 - `pub fn claim(id: &str, seconds: i64) -> ClaimRow` — Synthetic claim whose coordinates come from the real objective table.
 
-**Usa (interno):** `crate::ui`, `gw2lurker_core::Event`, `gw2lurker_core::route`, `super::scene`
+**Usa (interno):** `crate::ui`, `gw2lurker_core::Event`, `gw2lurker_core::route`, `gw2lurker_core::Timestamp`, `super::scene`
 
 **APIs externas:** `nexus::imgui`, `serde_json::from_str`
 
 **Tests (4):** `rf32_estela_curves_preserve_endpoints_and_show_separate_return_paths`, `rf32_estela_six_cases_keep_claims_maps_and_holes`, `rf33_estela_keeps_late_gap_and_future_styles`, `rnf01_estela_native_draw_budget`
 
 
-### `crates/addon/src/ui/matchup.rs` (316 líneas)
+### `crates/addon/src/ui/matchup.rs` (320 líneas)
 
 Matchup claims view (T-36, RF-70): what is claimed right now, grouped by map.
 
@@ -1699,7 +1720,7 @@ Matchup claims view (T-36, RF-70): what is claimed right now, grouped by map.
 **Tests (6):** `rf73_the_claims_view_can_show_only_followed_guilds`, `rf30b_high_value_is_the_tick_of_this_snapshot_not_the_kind`, `rf70_all_kinds_are_visible_by_default`, `rf70_kind_filters_remove_rows`, `rf70_high_value_hides_camps_but_keeps_castles`, `rf70_rows_are_grouped_by_map`
 
 
-### `crates/addon/src/ui/mod.rs` (795 líneas)
+### `crates/addon/src/ui/mod.rs` (796 líneas)
 
 Windows of the addon. Every one of them goes through [`window::draw`] (RF-46).
 
@@ -1747,7 +1768,7 @@ Windows of the addon. Every one of them goes through [`window::draw`] (RF-46).
 - `fn map_choice() -> std::sync::MutexGuard<'static, MapRole>` — Which map the *Map* tab draws: the session's choice, `Unknown` until the player picks one.
 - `fn draw_openers(ui: &nexus::imgui::Ui)` — One line with the state of the worker and the configured team (RF-02, RF-46).
 
-**Usa (interno):** `crate::clock`, `crate::config`, `crate::context`, `crate::i18n`, `crate::persist_if_changed`, `crate::request_save`, `crate::runtime`, `crate::safe_mode`, `crate::team`, `crate::worker`, `gw2lurker_core::Candidate`, `gw2lurker_core::FollowList`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveInfo`, `gw2lurker_core::WvwMap`
+**Usa (interno):** `crate::clock`, `crate::config`, `crate::context`, `crate::i18n`, `crate::persist_if_changed`, `crate::request_save`, `crate::runtime`, `crate::safe_mode`, `crate::team`, `crate::worker`, `gw2lurker_core::Candidate`, `gw2lurker_core::FollowList`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveInfo`, `gw2lurker_core::Timestamp`, `gw2lurker_core::WvwMap`
 
 **APIs externas:** `nexus::gui`, `nexus::keybind::register_keybind_with_struct`, `nexus::keybind::keybind_handler`, `nexus::keybind::Keybind`, `nexus::imgui::Ui`, `nexus::imgui`, `nexus::imgui::StyleColor`, `nexus::imgui::CollapsingHeader`, `imgui::Ui`, `imgui::StyleColor`, `imgui::CollapsingHeader`, `imgui (dibuja con &Ui)`
 
@@ -1774,7 +1795,7 @@ Map navigation rules, independent of Nexus and imgui (RF-30, RF-71).
 **Tests (9):** `rf03a_without_a_team_every_data_tab_requires_the_settings_step`, `rf03a_another_accounts_saved_team_does_not_unlock_the_tabs`, `rf30_a_guild_jump_waits_until_the_map_tab_is_drawn`, `rf30_returning_to_the_map_tab_by_hand_snaps_to_the_players_map`, `rf71_a_guild_without_events_keeps_the_tab_and_map`, `rf71_a_guild_jump_chooses_its_map_and_clears_the_notice`, `rf71_an_empty_guild_cancels_an_earlier_pending_jump`, `rf32a_a_non_favourite_guild_opens_its_last_claim_map_with_a_route`, `rf71_entering_the_map_tab_by_hand_leaves_no_guild_chosen`
 
 
-### `crates/addon/src/ui/popup_stack.rs` (454 líneas)
+### `crates/addon/src/ui/popup_stack.rs` (458 líneas)
 
 **Contenido:**
 
@@ -1795,7 +1816,7 @@ Map navigation rules, independent of Nexus and imgui (RF-30, RF-71).
 **Tests (6):** `rf19d_alerts_stack_and_expire_independently`, `rf19d_priority_is_followed_then_valuable_then_lost_then_taken`, `rf19d_high_value_lost_replaces_the_oldest_taken_line`, `rf19d_discarded_lines_are_counted_and_never_queued`, `rf19d_text_fades_during_the_last_half_second`, `rf25_r07_only_recent_followed_late_claims_reach_popup`
 
 
-### `crates/addon/src/ui/popup.rs` (178 líneas)
+### `crates/addon/src/ui/popup.rs` (175 líneas)
 
 The transient, stacked pop-up (RF-19d).
 
@@ -1803,19 +1824,19 @@ The transient, stacked pop-up (RF-19d).
 
 - `pub static TEST_POPUP_UNTIL` — When the *Test pop-up* button of the settings wants a fake alert on screen (milliseconds).
 - `pub fn start_test_popup()` — Shows a fake pop-up for a few seconds, so it can be placed without waiting for a capture.
-- `pub fn draw(…)` — Pop-up with what just happened, on top of the screen (RF-19a).
+- `pub fn draw(ui: &nexus::imgui::Ui, alerts: &[crate::worker::AlertLine], now: Timestamp)` — Pop-up with what just happened, on top of the screen (RF-19a).
 - `fn popup_lines(snapshot: PopupSnapshot, test: Option<crate::worker::AlertLine>) -> PopupSnapshot` — Muestra la línea de prueba en lugar de la pila real mientras se coloca el emergente.
 - `fn queue_slot() -> std::sync::MutexGuard<'static, PopupStack>` — The pop-up stack is session state, not a setting.
-- `fn test_popup_line(now: chrono::DateTime<chrono::Utc>) -> Option<crate::worker::AlertLine>` — A fake line while the settings ask for one, so the pop-up can be placed at will.
+- `fn test_popup_line(now: Timestamp) -> Option<crate::worker::AlertLine>` — A fake line while the settings ask for one, so the pop-up can be placed at will.
 
-**Usa (interno):** `crate::i18n`, `crate::runtime`, `crate::team`, `crate::worker`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveType`, `super::alerts`, `super::popup_stack`, `super::WIDGET`
+**Usa (interno):** `crate::i18n`, `crate::runtime`, `crate::team`, `crate::worker`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveType`, `gw2lurker_core::Timestamp`, `super::alerts`, `super::popup_stack`, `super::WIDGET`
 
 **APIs externas:** `nexus::imgui::Ui`, `imgui::Ui`, `imgui (dibuja con &Ui)`
 
 **Tests (1):** `rf19a_a_test_popup_is_shown_without_a_real_alert`
 
 
-### `crates/addon/src/ui/settings.rs` (466 líneas)
+### `crates/addon/src/ui/settings.rs` (468 líneas)
 
 Settings window (T-17, T-30): language, polling interval, alert scope and the button that opens the team picker, which is a window of its own since 2026-11-02 (`team_picker`, RF-03j).
 
@@ -1853,7 +1874,7 @@ Tests of the settings window: the translated names (RF-03f).
 **Tests (1):** `rf03f_the_field_starts_with_the_automatic_translation`
 
 
-### `crates/addon/src/ui/status.rs` (241 líneas)
+### `crates/addon/src/ui/status.rs` (236 líneas)
 
 La línea de estado de la ventana: salud del sondeo, partida, equipo y origen del empate.
 
@@ -1865,12 +1886,12 @@ La línea de estado de la ventana: salud del sondeo, partida, equipo y origen de
 - `pub fn region_of(match_id: &str) -> Option<gw2lurker_core::model::Region>` — Region of a matchup id: `1-x` is North America and `2-x` is Europe.
 - `fn region_of_matchup(match_id: &str) -> &'static str` — «NA»/«EU»/«?» según el prefijo del id del match.
 
-**Usa (interno):** `crate::clock`, `crate::config`, `crate::context`, `crate::i18n`, `crate::keybinds`, `crate::loaded_version`, `crate::runtime`, `crate::stale_dll`, `crate::team`, `crate::worker`, `gw2lurker_core::gate`, `gw2lurker_core::model`, `gw2lurker_core::select`
+**Usa (interno):** `crate::clock`, `crate::config`, `crate::context`, `crate::i18n`, `crate::keybinds`, `crate::loaded_version`, `crate::runtime`, `crate::stale_dll`, `crate::team`, `crate::worker`, `gw2lurker_core::gate`, `gw2lurker_core::model`, `gw2lurker_core::select`, `gw2lurker_core::Timestamp`
 
 **APIs externas:** `nexus::imgui::Ui`, `nexus::imgui::StyleColor`, `imgui::Ui`, `imgui::StyleColor`, `imgui (dibuja con &Ui)`
 
 
-### `crates/addon/src/ui/team_picker.rs` (536 líneas)
+### `crates/addon/src/ui/team_picker.rs` (538 líneas)
 
 The team picker, a window of its own (RF-03a, RF-03j).
 
@@ -1970,7 +1991,7 @@ Shared window contract (RF-46).
 **Tests (6):** `rf18_the_right_click_is_the_way_back_from_click_through`, `rf46_the_chrome_only_writes_the_fields_nobody_else_touched`, `rf46_opacity_is_shown_as_percent`, `rf46_window_background_uses_the_current_setting`, `rf46_percent_round_trip_keeps_the_stored_value`, `rf18_a_right_click_on_the_widget_is_noticed_even_with_click_through`
 
 
-### `crates/addon/src/worker.rs` (791 líneas)
+### `crates/addon/src/worker.rs` (794 líneas)
 
 Polling worker (T-11c, RF-20, RNF-04, RNF-05).
 
@@ -1988,10 +2009,10 @@ Polling worker (T-11c, RF-20, RNF-04, RNF-05).
 - `pub enum Health` — Health of the polling, shown in the UI (RF-26).
 - `pub struct Dashboard` — What the UI reads. Small on purpose: the render callback must never touch the raw match.
 - `impl Dashboard`
-  - `pub fn reset_tracking_cycle(&mut self, at: DateTime<Utc>)` — Empieza un ciclo de seguimiento nuevo: vacía match, reclamos, estados, clanes, historial y avisos, y apunta desde cuándo.
+  - `pub fn reset_tracking_cycle(&mut self, at: Timestamp)` — Empieza un ciclo de seguimiento nuevo: vacía match, reclamos, estados, clanes, historial y avisos, y apunta desde cuándo.
   - `pub fn guild_history(&self, guild: &str) -> Vec<ClaimRow>` — Claims of one guild during the current tracking cycle, in the order they happened (RF-72).
   - `pub fn last_map_of(&self, guild: &str) -> Option<MapRole>` — Latest current claim's map, or the last historical one when nothing is held (RF-71).
-  - `pub fn session_guilds(&self) -> Vec<(String, usize, Option<DateTime<Utc>>)>` — Guilds that hold something right now: the ones that claimed during this tracking cycle plus the ones already holding an objective at its baseline (ADR-012).
+  - `pub fn session_guilds(&self) -> Vec<(String, usize, Option<Timestamp>)>` — Guilds that hold something right now: the ones that claimed during this tracking cycle plus the ones already holding an objective at its baseline (ADR-012).
   - `pub fn objective_name(&self, id: &str) -> Option<&str>` — Human name of an objective, for the alert lines (T-13).
   - `pub fn objective_kind(&self, id: &str) -> gw2lurker_core::ObjectiveType` — Kind of an objective, for the drawing of the alert lines (T-47).
 - `static DASHBOARD` — El `Dashboard` global que escribe el worker y lee el render.
@@ -2007,7 +2028,7 @@ Polling worker (T-11c, RF-20, RNF-04, RNF-05).
 - `const NAMES_TTL` — How long the guild names resolved outside WvW stay fresh (names do not change).
 - `fn names_stale(last: &mut Option<Instant>) -> bool` — Si los nombres de clanes seguidos ya caducaron (`NAMES_TTL`) o nunca se pidieron.
 - `fn publish_teams(live: &[Match], selected: Option<u32>)` — Fills the dashboard with the teams of the live matches, and nothing else.
-- `fn started_degraded(health: &Health) -> DateTime<Utc>` — Desde cuándo está degradado: conserva la hora si ya lo estaba; si no, ahora.
+- `fn started_degraded(health: &Health) -> Timestamp` — Desde cuándo está degradado: conserva la hora si ya lo estaba; si no, ahora.
 - `fn retry_delay(backoff: &mut Backoff, error: &ApiError) -> Duration` — Espera tras un error: backoff si es reintentable; si no, lo reinicia y no espera.
 - `fn sleep(total: Duration)` — Sleeps in slices so `stop()` and a gate change are noticed quickly.
 - `fn poll_once(…)` — Un sondeo: comprueba la reasignación, decide qué partidas pedir, detecta el equipo, hace diff y vuelca reclamos, historial y avisos al Dashboard.
@@ -2028,7 +2049,7 @@ Polling worker (T-11c, RF-20, RNF-04, RNF-05).
 - `fn selected_match_id(selection: &Selection) -> Option<&str>` — Id del match si la selección de equipo está confirmada.
 - `mod tests`
 
-**Usa (interno):** `crate::alerts`, `crate::assignment`, `crate::background`, `crate::catalog`, `crate::check_dll_update`, `crate::config`, `crate::detect`, `crate::diagnostics`, `crate::keybinds`, `crate::net`, `crate::runtime`, `crate::session_names`, `crate::team`, `gw2lurker_core::Candidate`, `gw2lurker_core::diff`, `gw2lurker_core::DiffConfig`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveType`, `gw2lurker_core::route`, `gw2lurker_core::select`, `gw2lurker_core::WvwMap`
+**Usa (interno):** `crate::alerts`, `crate::assignment`, `crate::background`, `crate::catalog`, `crate::check_dll_update`, `crate::config`, `crate::detect`, `crate::diagnostics`, `crate::keybinds`, `crate::net`, `crate::runtime`, `crate::session_names`, `crate::team`, `gw2lurker_core::Candidate`, `gw2lurker_core::diff`, `gw2lurker_core::DiffConfig`, `gw2lurker_core::matchup`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveType`, `gw2lurker_core::route`, `gw2lurker_core::select`, `gw2lurker_core::Timestamp`, `gw2lurker_core::WvwMap`
 
 **APIs externas:** `hilos: thread::sleep`
 
@@ -2046,7 +2067,7 @@ Prepares immutable Estela models on the polling thread, never in the render call
 **Usa (interno):** `crate::alerts`, `gw2lurker_core::route`
 
 
-### `crates/addon/src/worker/tests.rs` (628 líneas)
+### `crates/addon/src/worker/tests.rs` (629 líneas)
 
 Tests of the polling worker.
 
@@ -2054,7 +2075,7 @@ Tests of the polling worker.
 
 - `fn any_map() -> gw2lurker_core::AlertFilter` — Filtro de «todos los mapas», para los tests que no van de filtros.
 
-**Usa (interno):** `crate::alerts`, `crate::assignment`, `gw2lurker_core::AlertFilter`, `gw2lurker_core::BaselineReason`, `gw2lurker_core::diff`, `gw2lurker_core::DiffConfig`, `gw2lurker_core::FollowList`, `gw2lurker_core::ObjectiveType`, `gw2lurker_core::TeamColor`
+**Usa (interno):** `crate::alerts`, `crate::assignment`, `gw2lurker_core::AlertFilter`, `gw2lurker_core::BaselineReason`, `gw2lurker_core::diff`, `gw2lurker_core::DiffConfig`, `gw2lurker_core::FollowList`, `gw2lurker_core::ObjectiveType`, `gw2lurker_core::SignedDuration`, `gw2lurker_core::TeamColor`
 
 **APIs externas:** `serde_json::from_str`
 
@@ -2093,7 +2114,7 @@ Off-thread writer for the settings file.
 - `bugs.md` — Bugs — Bandeja de entrada de fallos. **No se borra**: cada bug se queda con su marca. `[x]` cuando creo que está arreglado, con la versión en la que sale el arreglo, para que el jugador pueda comprobarlo y tacharlo del todo si…
 - `Cargo.lock`
 - `Cargo.toml`
-- `CHANGELOG.md` — Changelog — Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/). las demás teselas caducan a las 24 horas para adaptarse a cambios de mapa. objetivos estáticos se mue…
+- `CHANGELOG.md` — Changelog — Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/). sesión se quedan solo en memoria y se pierden al cerrar el juego. en cuanto llega, así que los demás…
 - `CLAUDE.md` —  — Lee y sigue `AGENTS.md` (instrucciones completas para agentes de IA de este repositorio).
 - `deny.toml` — RUSTSEC-2024-0384 (instant) y RUSTSEC-2024-0436 (paste): avisos de "sin mantenimiento" en crates que arrastra `nexus-rs`. No son vulnerabilidades, están fuera de nuestro control y no podemos actualizarlos por separado: s…
 - `docs/agents/lecciones.md` — Lecciones con contexto (referencia de AGENTS.md) — Texto completo de las reglas que en `AGENTS.md` van en una línea. Cada punto sale de un fallo real. Léelo cuando la tarea toque tests, imgui, el candado `RUNTIME` o `settings.json`; no hace falta cargarlo en cada sesión.
@@ -2164,8 +2185,10 @@ Off-thread writer for the settings file.
 - `specs/ADR-013-presupuesto-de-tamano-2-2-mb.md` — ADR-013 – Objetivo de tamaño de la DLL: 2,2 MB — límite duro de CI sigue en **2,5 MB** (`2 621 440`). ADR-008 fijó 1,5 MB antes de conocer el coste real del addon, dejándolo «a recalibrar con la medición del spike T-01». La medición llegó, y con ella el addon:
 - `specs/ADR-014-una-sola-ventana-con-pestanas.md` — ADR-014 · Una sola ventana con pestañas — ventana aparte, centrada, que se abre sola al entrar en MvM o en el Bastión (RF-03j), por petición expresa del jugador. Enmendado de nuevo el 2026-11-02 por **ADR-017**: los avisos salen a un HUD de combate aparte y la v…
 - `specs/ADR-015-sin-historial-en-disco.md` — ADR-015 – No hay historial en disco — en ADR-003 y complementa ADR-012. la sesión anterior. Aun así se seguían escribiendo los reclamos de los clanes seguidos en que tiene en memoria, y leer el fichero habría sido una segunda fuente de verdad que además se
-- `specs/ADR-016-indice-de-nombres-distribuido.md` — ADR-016 – El índice de nombres de clan se distribuye aparte y no vive en memoria — disco; el historial no) y RF-20b/RF-20c/RF-20d. (medido: «die» → *Die*, «a ne» → nada). Se construyó `guild-names.json` con **9 886** nombres (675 KB) y en la 0.24.0 se cargaba **entero en memoria al arrancar**, se clona…
+- `specs/ADR-016-indice-de-nombres-distribuido.md` — ADR-016 – El índice de nombres de clan se distribuye aparte y no vive en memoria — disco; el historial no) y RF-20b/RF-20c/RF-20d. **Actualizado el 2026-12-05:** el punto 2 cambia; los nombres de la sesión viven **solo en memoria** y `temp.json` se elimina. (medido: «die» → *Die*, «a ne» → nada). Se co…
 - `specs/ADR-017-hud-de-combate.md` — ADR-017 · HUD de combate separado de la consola — ADR-014 juntó cinco ventanas en una sola con pestañas. Eso arregló el desorden, pero la revisión de UX (Nielsen 22/40) mostró otro problema: durante una pelea lo único que importa son los avisos, y la ventana completa me…
+- `specs/ADR-018-cache-de-teselas-fuera-de-documentos.md` — ADR-018 – Caché de teselas fuera de Documentos — redirigido a OneDrive, así que cada escritura se sincronizaba a la nube. La caché se reescribe a menudo: las tres fronteras actuales se llaman **Seared Borderlands** en la API y sus teselas se fuerzan en cada sesión, y e…
+- `specs/ADR-019-equipo-por-cuenta-con-arcdps-tardio.md` — ADR-019 – Equipo por cuenta aunque arcdps entregue la cuenta tarde — de arcdps), pero ese evento llega **después** de cargar el mapa. Si el jugador elige equipo antes (o arcdps no ha arrancado todavía), el pick se guarda bajo el **nombre del personaje**. Desde 0.26.5 `team::resolve` solo…
 - `specs/glossary.md` — Glosario — 
 - `specs/manual-tests.md` — Pruebas manuales en el juego — Requisitos que solo se pueden comprobar con GW2 + Nexus (referenciados por la trazabilidad). Se ejecutan en T-19 y antes de cada release. Anota fecha, versión, resultado. **2026-11-02:** el jugador da por buenas las comp…
 - `specs/templates/adr-template.md` — ADR-NNN – Título — 

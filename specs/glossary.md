@@ -16,6 +16,6 @@
 | **Partida congelada** | La API devuelve la misma copia de un match (puntos incluidos) durante minutos. El widget lo dice en naranja; `core::matchup::digest` es la huella que lo detecta. |
 | **Ruta inferida** | Polilínea que une, en orden cronológico, los objetivos con claim de una guild. Es una inferencia, no un rastreo (ADR-005). |
 | **Índice de nombres** | `guild-names.json`: nombres de clan para buscar por subcadena. Se distribuye en ZIP (`gw2_lurker_guilds.zip` + `.md5`) y **no** se tiene en memoria. |
-| **`temp.json`** | Nombres de clan resueltos **en la sesión**. Se genera al arrancar y se borra en el siguiente. |
+| **Nombres de la sesión** | Nombres de clan resueltos **en la sesión**, solo en memoria (tope 500). Se pierden al cerrar el juego; no hay fichero. |
 | **ADR** | Architecture Decision Record. |
 | **EARS** | Easy Approach to Requirements Syntax: "Cuando <evento>, el sistema deberá <respuesta>". |

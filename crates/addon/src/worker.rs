@@ -245,9 +245,9 @@ fn teams_needed() -> bool {
 pub fn start() {
     static STARTED: OnceLock<()> = OnceLock::new();
     STARTED.get_or_init(|| {
-        // Los nombres ya resueltos están en `settings.json` (los clanes seguidos) y en `temp.json`
-        // (los de la sesión): que la ventana los tenga desde el primer fotograma, también en el
-        // Bastión del Armisticio, donde no se sondea nada (informe del jugador, 2026-11-01).
+        // Los nombres ya resueltos están en `settings.json` (los clanes seguidos) y en la memoria
+        // de la sesión: que la ventana los tenga desde el primer fotograma, también en el Bastión
+        // del Armisticio, donde no se sondea nada (informe del jugador, 2026-11-01).
         let mut names = crate::config().guild_names.clone();
         names.extend(crate::session_names::all());
         dashboard().guild_names = names;

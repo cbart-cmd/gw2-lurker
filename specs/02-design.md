@@ -62,7 +62,7 @@ render (hilo del juego): lee el Dashboard (clon corto) y dibuja; escribe solo en
 - El **Dashboard** es la única fuente del render: se copia lo necesario (alertas ya filtradas, listas
   ya resueltas) para no tener el candado mientras se dibuja.
 - El render **nunca** hace red ni E/S: la configuración se escribe con `writer` (hilo propio) y los
-  ficheros de datos (índice, `temp.json`, teselas, ajustes) los tocan otros hilos.
+  ficheros de datos (índice, teselas, ajustes) los tocan otros hilos.
 - La configuración editable vive en `RUNTIME` (`OnceLock<Mutex<Config>>`); `crate::config()` es la
   copia **del arranque** y no cambia nunca.
 
@@ -108,7 +108,6 @@ del decorado nunca avisan (RF-19e). El pop-up consume la misma lista, de una en 
 | Fichero | Dónde | Qué | Cuánto dura |
 |---|---|---|---|
 | `settings.json` | `<Documentos>\Guild Wars 2\addons\gw2_lurker\` | ajustes, estado de la ventana, `followed` y **`guild_names` (solo los clanes seguidos)** | para siempre |
-| `temp.json` | igual | `[TAG] Nombre` de los clanes que han reclamado algo **en la sesión**, tope 500 | **se borra en cada arranque** |
 | `guild-names.json` | igual | índice para buscar por subcadena; **no** se tiene en memoria | hasta que se cambie el índice |
 | `tiles/*.jpg` | `<LocalAppData>\gw2_lurker\tiles\` | teselas del mapa (RF-37) | caché; se puede borrar; fuera de OneDrive |
 

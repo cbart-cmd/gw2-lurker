@@ -1,7 +1,8 @@
 # ADR-016 – El índice de nombres de clan se distribuye aparte y no vive en memoria
 
 - **Estado:** Aceptado (petición del jugador, 2026-11-01). Completa ADR-015 (los nombres sí van a
-  disco; el historial no) y RF-20b/RF-20c/RF-20d.
+  disco; el historial no) y RF-20b/RF-20c/RF-20d. **Actualizado el 2026-12-05:** el punto 2 cambia;
+  los nombres de la sesión viven **solo en memoria** y `temp.json` se elimina.
 - **Contexto:** el buscador de clanes necesitaba un índice propio porque
   `/v2/guild/search?name=` devuelve **un solo** clan y solo si el texto empieza su nombre
   (medido: «die» → *Die*, «a ne» → nada). Se construyó `guild-names.json` con **9 886** nombres
@@ -14,11 +15,11 @@
      nombrar fuera de WvW, donde no hay sondeo. Al dejar de seguir uno, su nombre sale; al cargar,
      `sanitize` descarta los que no sean de un clan seguido (petición del jugador, 2026-11-01: «no
      puede crecer indefinidamente»).
-  2. **Los nombres de la sesión viven en `temp.json`.** Los de los clanes que han reclamado algo
-     desde que se arrancó el juego se escriben en `temp.json`, que **se borra al cargar el addon**:
-     no son datos permanentes y así no duran más que el propio juego (petición del jugador,
-     2026-11-01: «un temp.json que se regenere cada vez que entras en el juego»). Tope de 500
-     entradas.
+  2. **Los nombres de la sesión viven solo en memoria.** Los de los clanes que han reclamado algo
+     desde que se arrancó el juego se guardan en `session_names`, con tope de 500 entradas, y se
+     pierden al cerrar. Hasta la 0.26.20 se escribían en `temp.json`, que **se borraba al cargar el
+     addon** (petición del jugador, 2026-11-01). El fichero se eliminó el 2026-12-05 porque nadie
+     lo leía: la copia en memoria ya era la fuente real.
   3. **`guild-names.json` es solo el índice de búsqueda.** No se lee al arrancar, no se tiene en
      memoria y no se toca en el render: lo lee el hilo de la búsqueda, lo filtra por subcadena y
      lo suelta.

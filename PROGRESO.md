@@ -4,6 +4,20 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-05 · Eliminar `temp.json`
+
+- Petición del jugador: quitar `temp.json`. Se comprobó que **nadie lo leía** (solo lo escribía
+  `session_names::save`); la UI ya usaba la copia en memoria.
+- `session_names` pasa a ser **solo memoria** (tope 500): fuera `save`/`save_to`/`path`/`FILE` y la
+  escritura en `catalog::resolve_guild_names`. `reset` sigue vaciando la sesión al cargar.
+  Tests `rf20b_*`: normalización, merge idempotente, tope y reset.
+- Specs actualizadas (constitución 9, RF-20b, 02, ADR-016/018, glosario), README, CHANGELOG y
+  `modelo.md` regenerado; las 7 descripciones que faltaban, añadidas a `modelo-descripciones.txt`.
+- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (403 pasados, 4
+  ignorados) y DLL de 2 128 896 bytes.
+- Sin cambio visible salvo que la carpeta del addon deja de recibir el fichero; no hace falta
+  prueba en el juego.
+
 ## HECHO – 2026-12-05 · Equipo por cuenta cuando arcdps llega tarde
 
 - Diagnóstico: `settings.json` tenía entradas por cuenta (`:Lord Rematador.3056` → 12004) y por

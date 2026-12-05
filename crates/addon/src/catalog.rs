@@ -85,15 +85,16 @@ pub fn guild_label(info: &gw2lurker_api::GuildInfo) -> String {
     }
 }
 
-/// Names of the guilds in the matchup: from **this session's file** (`temp.json`), from the
+/// Names of the guilds in the matchup: from **the session's memory** (`session_names`), from the
 /// settings, then from the API.
 ///
 /// Three places, on purpose (peticiones del jugador, 2026-11-01):
 ///
 /// - **`settings.json`** guarda **solo los clanes que sigues** (`Config::guild_names`). Son diez
 ///   como mucho y tienen que verse también fuera de WvW, cuando no hay sondeo.
-/// - **`temp.json`** ([`crate::session_names`]) guarda los de los clanes que han reclamado algo
-///   **en esta sesión**. Se **regenera en cada arranque**, así que no dura más que el propio juego.
+/// - **La memoria de la sesión** ([`crate::session_names`]) guarda los de los clanes que han
+///   reclamado algo **en esta sesión**, con tope de 500. No se escribe en disco: se pierde al
+///   cerrar el juego.
 /// - El índice grande `guild-names.json` **no** se lee aquí: es solo la caché de la búsqueda.
 ///
 /// Returns the map so the caller publishes it with the dashboard.
@@ -148,13 +149,9 @@ pub fn resolve_guild_names(
         }
     }
 
-    // Todo lo resuelto se queda en `temp.json`, el fichero de la sesión: se borra al arrancar el
-    // addon, así que no dura más que el propio juego.
-    if crate::session_names::merge(&known) {
-        if let Err(error) = crate::session_names::save() {
-            log::warn!("no se pudo guardar temp.json ({error})");
-        }
-    }
+    // Todo lo resuelto se queda en la memoria de la sesión: no hay fichero, así que no dura más
+    // que el propio juego.
+    crate::session_names::merge(&known);
 
     // Y a los ajustes solo van los clanes que se siguen: la lista de seguidos manda, y lo que ya
     // no se sigue se quita (así el fichero no crece nunca más allá de `MAX_FOLLOWED`).

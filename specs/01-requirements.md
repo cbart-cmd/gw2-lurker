@@ -174,9 +174,9 @@ El click-through **no tiene casilla en los ajustes** (se quitó el 2026-11-01: e
 - GWT: *Given* un nombre ambiguo, *When* la búsqueda devuelve varias guilds, *Then* el usuario elige entre candidatos con nombre y tag.
 - GWT: *Given* una guild seguida, *When* se resuelve el match, *Then* la UI muestra el equipo al que pertenece según `/v2/wvw/guilds/:region` y si es propio o enemigo.
 
-**RF-20b (M)** Los nombres de clan se guardan en **dos sitios distintos**, y ninguno de ellos crece sin freno (petición del jugador, 2026-11-01: «tienen que estar los de los clanes que sigo, y los que han reclamado en la sesión, pero no puede crecer indefinidamente»):
+**RF-20b (M)** Los nombres de clan se reparten en **tres sitios**, y ninguno de ellos crece sin freno (petición del jugador, 2026-11-01: «tienen que estar los de los clanes que sigo, y los que han reclamado en la sesión, pero no puede crecer indefinidamente»):
 - **`settings.json`** (`guild_names`): **solo los clanes que se siguen** (`≤ MAX_FOLLOWED`). Son los que hay que poder nombrar fuera de WvW, cuando no hay sondeo (Bastión del Armisticio). Al dejar de seguir un clan, su nombre sale del fichero; al cargar se descarta cualquier nombre que no sea de un clan seguido.
-- **`temp.json`** (en la carpeta del addon): los nombres de los clanes que han reclamado algo en **esta sesión**. Se **regenera en cada arranque** (se borra al cargar el addon) y tiene un tope de 500 entradas, así que no se guarda «para siempre» ni crece sin freno. El jugador lo pidió así el 2026-11-01: «llévalo a un temp.json que se regenere cada vez que entras en el juego».
+- **Memoria de la sesión**: los nombres de los clanes que han reclamado algo en **esta sesión**, con un tope de 500 entradas. **No se escriben en disco**: se pierden al cerrar el juego. (Hasta la 0.26.20 se volcaban en un `temp.json` que se borraba en cada arranque; se eliminó el 2026-12-05 porque nadie lo leía.)
 - **`guild-names.json`** es **solo** el índice de búsqueda por texto, no se tiene en memoria: se lee en el hilo de la búsqueda, se filtra y se suelta. El hilo de render nunca lo lee ni lo clona.
 - GWT: *Given* siete clanes seguidos y cincuenta nombres resueltos en la sesión, *When* se cierra el juego, *Then* `settings.json` guarda siete nombres, no cincuenta.
 
@@ -418,7 +418,7 @@ Módulos **reales** del workspace actual (`crates/core`, `crates/api`, `crates/a
 | RF-03* | `addon::team`, `addon::arc_team`, `core::detect`, `core::resolver`, `core::select`, `core::teams`, `core::prompt` + `data/wvw-teams.json` y `data/team-names.json` | `ui::team_picker`, `ui::settings`, `worker` |
 | RF-10..15, RF-22..27 | `core::diff`, `core::gate`, `core::matchup` (`claim_holds`, `digest`) | `worker` |
 | RF-16..19f | `addon::alerts`, `addon::ui::alerts`, `addon::ui::popup`, `core::alerts` (filtros) | `ui::mod` |
-| RF-20..20d, RF-73 | `addon::catalog` (nombres), `addon::names` (índice), `addon::session_names` (`temp.json`), `addon::guild_index` (ZIP), `addon::search` (búsqueda), `core::follow` | `ui::follow`, `ui::guilds` |
+| RF-20..20d, RF-73 | `addon::catalog` (nombres), `addon::names` (índice), `addon::session_names` (nombres de la sesión en memoria), `addon::guild_index` (ZIP), `addon::search` (búsqueda), `core::follow` | `ui::follow`, `ui::guilds` |
 | RF-30..38 | `core::project`, `core::model`, `core::route`, `addon::ui::map`, `addon::ui::map::route`, `addon::ui::icons` | `ui::map` |
 | RF-40..43, RF-46, RF-47 | `addon::config`, `addon::writer`, `addon::ui::settings`, `addon::ui::window` | `ui::mod` |
 | RF-44..45 | `core::i18n` (tabla), `addon::i18n`, `addon::lang`, `addon::keybinds`, `ffi::keys` | todo el render |
