@@ -73,8 +73,9 @@ clanes seguidos en cualquier mapa, y **solo de estructuras reclamables** (RF-19e
 | M-03 | Id de equipo que no aparece en ningún match vivo | resolver | Sin elección válida: se reabre el selector |
 | M-04 | Mismo equipo, match distinto la semana siguiente, color distinto | resolver | Color nuevo; el color no se persiste (RF-03d) |
 | M-05 | Sin id manual, cuenta conocida | `team::resolve` | Manda el roster de la cuenta: todos sus personajes comparten equipo |
-| M-05b | Cuenta conocida y entrada guardada solo por personaje (≤ 0.26.5) | `team::resolve` | No se lee: sin migración, la cuenta elige su equipo una vez (RF-03a) |
+| M-05b | Cuenta conocida y entrada guardada solo por personaje con el formato viejo `by_character` (≤ 0.26.5) | `team::resolve` | No se lee: sin migración del formato viejo, la cuenta elige su equipo una vez (RF-03a) |
 | M-05c | Sin cuenta (arcdps no instalado o aún sin evento), personaje conocido | `team::resolve` | Manda el roster del personaje: es la única clave que hay |
+| M-05d | Pick guardado por personaje antes de que arcdps diera la cuenta | `team::resolve` y `team::settle_in` | Se lee como respaldo del personaje actual y se promociona a la cuenta en cuanto llega; otro personaje no hereda hasta entonces (RF-03a) |
 | M-06 | Id manual distinto del roster | `team::resolve` | Manda el manual |
 | M-07 | Sin equipo en la cuenta actual, incluso con datos anteriores en memoria | abrir cada pestaña del widget | Las de datos muestran el aviso de elegir equipo en Ajustes, sin contenido ni estadísticas de la partida anterior; Ajustes sigue operativo (RF-03a) |
 | M-08 | Equipo elegido para la cuenta actual | abrir las pestañas del widget | Vuelve su contenido normal, también mientras se espera la primera respuesta de la API (RF-03a) |

@@ -390,6 +390,8 @@ fn poll_once(
     differ: &mut Differ,
     assignment: &mut crate::assignment::AssignmentMonitor,
 ) -> Result<(), ApiError> {
+    // Si el pick se hizo antes de que arcdps dijera la cuenta, se promociona aquí (RF-03a).
+    crate::team::settle();
     let saved = crate::team::selected();
     // La clave es la cuenta (RF-03a): cambiar de personaje dentro de ella no cambia de equipo ni
     // obliga a revalidar; entrar con otra cuenta sí, una sola vez.

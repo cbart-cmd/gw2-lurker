@@ -19,6 +19,14 @@ Formato:
 
 Estado: `[ ]` pendiente · `[x]` arreglado según el addon (a falta de que el jugador lo confirme).
 
+## [x] El equipo se vuelve a pedir con otro personaje de la misma cuenta (2026-12-05)
+- Se elige equipo con un personaje; más tarde, con otro personaje de la misma cuenta y en otra
+  partida, el selector vuelve a pedir equipo. Parece que a veces no reconoce la misma cuenta.
+- **Hecho (0.26.20):** `team::resolve` lee la entrada del personaje actual como respaldo si la
+  cuenta aún no tiene ninguna, y `team::settle_in` la promociona a la cuenta en cuanto arcdps la
+  entrega; `forget` borra ambas claves. Solo se toca el personaje actual.
+- **Pendiente:** confirmarlo dentro del juego.
+
 ## [x] El selector de equipo muestra un solo equipo por color (2026-12-04)
 - Con el selector abierto, el desplegable de equipo solo ofrece un equipo por color (los del
   emparejamiento que se está vigilando) en vez de uno por emparejamiento; el equipo del jugador

@@ -72,8 +72,10 @@ pub fn of_region_and_color(
 ///
 /// Keyed by the account name arcdps reports (`:Jhoin.1234`): every character of an account shares
 /// the team, so an alt does not ask again, and a second account gets its own picker instead of
-/// inheriting the main's team. The character name is only the key while arcdps has not said which
-/// account we are in (or is not installed).
+/// inheriting the main's team. The character name is the key while arcdps has not said which
+/// account we are in (or is not installed), and its entry is also read as a fallback for the
+/// current character if the account has none: a pick made before arcdps answered is promoted to
+/// the account once it does (`team::settle_in`).
 ///
 /// Saved as `by_account`. The `by_character` map that versions up to 0.26.5 wrote is **not**
 /// read, on purpose (the player asked for no migration, 2026-11-01): each account picks its team

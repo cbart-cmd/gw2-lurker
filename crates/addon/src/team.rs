@@ -7,10 +7,11 @@
 //!    (`:Jhoin.1234`), so every character of that account shares the team and a second account
 //!    in the other region gets its own picker instead of inheriting the main's team.
 //!
-//! The character name is only the key while arcdps has not said which account we are in (or is
-//! not installed). The key a team is saved under is always the key it is read from, and once the
-//! account is known an entry saved under a character is never read: the per-character memory of
-//! versions up to 0.26.5 is **not migrated** (decision of the player, 2026-11-01).
+//! The character name is the key while arcdps has not said which account we are in (or is not
+//! installed). If the player picks before that, the pick is saved under the character; its entry
+//! is read as a fallback and **promoted** to the account as soon as arcdps reports it
+//! ([`settle_in`]), so every character of the account shares it. The per-character map of versions
+//! up to 0.26.5 is still **not migrated** (decision of the player, 2026-11-01).
 //!
 //! **Every entry point has an `_in` variant that takes the configuration by reference.** The
 //! locking wrappers must never run while the caller already holds the configuration:
@@ -21,18 +22,15 @@ use gw2lurker_core::Roster;
 
 use crate::config::Config;
 
+/// Trims a name and treats a blank one as missing.
+fn name(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|value| !value.is_empty())
+}
+
 /// Key the team is saved under: the **account** wins; the character is the fallback while arcdps
 /// has not said which account we are in, or is not installed.
 pub fn key(account: Option<&str>, character: Option<&str>) -> Option<String> {
-    account
-        .map(str::trim)
-        .filter(|account| !account.is_empty())
-        .or_else(|| {
-            character
-                .map(str::trim)
-                .filter(|character| !character.is_empty())
-        })
-        .map(str::to_owned)
+    name(account).or_else(|| name(character)).map(str::to_owned)
 }
 
 /// Key of the player playing right now, or `None` if neither source has an answer yet.
@@ -54,48 +52,117 @@ pub fn selected_in(config: &Config) -> Option<u32> {
 }
 
 /// The actual rule, pure so it can be tested without Nexus: the manual override wins, then the
-/// entry under the current key, which is the account (or the character only while arcdps has not
-/// said which account we are in, or is not installed). Once the account is known an entry saved
-/// under a character is never read.
+/// entry under the account. While arcdps has not said which account we are in (or is not
+/// installed), the character is the key. Once the account is known its entry wins, but the
+/// **current character's** entry is still read as a fallback: a pick made before arcdps reported
+/// the account was saved under the character and must not ask again (bug report of 2026-12-05).
 pub fn resolve(
     manual: Option<u32>,
     roster: &Roster,
     account: Option<&str>,
     character: Option<&str>,
 ) -> Option<u32> {
-    manual.or_else(|| key(account, character).and_then(|key| roster.get(&key)))
+    manual.or_else(|| {
+        name(account)
+            .and_then(|account| roster.get(account))
+            .or_else(|| name(character).and_then(|character| roster.get(character)))
+    })
 }
 
 /// Remembers the team for the current account and clears the manual override.
 pub fn remember_in(config: &mut Config, team_id: u32) {
-    remember_under(config, current_key().as_deref(), team_id);
+    remember_under(
+        config,
+        crate::arc_team::self_account().as_deref(),
+        crate::ffi::character_name().as_deref(),
+        team_id,
+    );
 }
 
 /// Forgets the team of the current account.
 pub fn forget_in(config: &mut Config) {
-    forget_under(config, current_key().as_deref());
+    forget_under(
+        config,
+        crate::arc_team::self_account().as_deref(),
+        crate::ffi::character_name().as_deref(),
+    );
 }
 
-/// The rule behind [`remember_in`], pure so it can be tested: the pick is saved under the same
-/// key [`resolve`] reads, and it replaces a manual override, which would hide it otherwise.
-fn remember_under(config: &mut Config, key: Option<&str>, team_id: u32) {
-    config.team_id = None;
-    if let Some(key) = key {
-        config.roster.set(key, team_id);
+/// Promotes the current character's saved team to the account once arcdps knows it.
+///
+/// arcdps sends the account a moment after the map loads. If the player picked before that, the
+/// team was saved under the character; as soon as the account is known it becomes the account's
+/// entry, so every character of the account shares it (bug report of 2026-12-05). If the account
+/// already has an entry, a stale character entry is dropped. Only the current character is
+/// touched: entries of other characters or accounts are never attributed to this account.
+pub fn settle_in(config: &mut Config) {
+    promote(
+        &mut config.roster,
+        crate::arc_team::self_account().as_deref(),
+        crate::ffi::character_name().as_deref(),
+    );
+}
+
+/// The rule behind [`settle_in`], pure so it can be tested without Nexus.
+fn promote(roster: &mut Roster, account: Option<&str>, character: Option<&str>) {
+    let Some(account) = name(account) else {
+        return;
+    };
+    let Some(character) = name(character) else {
+        return;
+    };
+    if account == character {
+        return;
+    }
+    match roster.get(account) {
+        Some(_) => roster.forget(character),
+        None => {
+            if let Some(team) = roster.get(character) {
+                roster.set(account, team);
+                roster.forget(character);
+            }
+        }
     }
 }
 
-/// The rule behind [`forget_in`]: it clears the key [`resolve`] reads and no other.
-fn forget_under(config: &mut Config, key: Option<&str>) {
+/// The rule behind [`remember_in`], pure so it can be tested: the pick is saved under the same
+/// key [`resolve`] reads first, and it replaces a manual override, which would hide it otherwise.
+/// With the account known, the current character's stale entry is removed so it cannot resurface.
+fn remember_under(
+    config: &mut Config,
+    account: Option<&str>,
+    character: Option<&str>,
+    team_id: u32,
+) {
     config.team_id = None;
-    if let Some(key) = key {
-        config.roster.forget(key);
+    let Some(target) = key(account, character) else {
+        return;
+    };
+    config.roster.set(&target, team_id);
+    if let Some(character) = name(character).filter(|character| *character != target.as_str()) {
+        config.roster.forget(character);
+    }
+}
+
+/// The rule behind [`forget_in`]: it clears both keys [`resolve`] may read for this identity.
+fn forget_under(config: &mut Config, account: Option<&str>, character: Option<&str>) {
+    config.team_id = None;
+    if let Some(account) = name(account) {
+        config.roster.forget(account);
+    }
+    if let Some(character) = name(character) {
+        config.roster.forget(character);
     }
 }
 
 /// Team of the current account. Locks the configuration: never call it with a guard alive.
 pub fn selected() -> Option<u32> {
     selected_in(&crate::runtime())
+}
+
+/// Promotes the current character's entry to the account. Locks the configuration.
+pub fn settle() {
+    settle_in(&mut crate::runtime());
 }
 
 /// Remembers the team for the current account. Locks the configuration.
@@ -220,17 +287,22 @@ mod tests {
     }
 
     #[test]
-    fn rf03a_a_character_entry_is_not_read_once_the_account_is_known() {
-        // Decisión del jugador (2026-11-01): sin migración. Una entrada por personaje de
-        // ≤ 0.26.4 no sirve cuando arcdps ya ha dado la cuenta; solo vale sin arcdps, donde el
-        // personaje es la única clave que hay.
+    fn rf03a_a_character_entry_is_the_fallback_until_the_account_has_one() {
+        // Un pick hecho antes de que arcdps dijera la cuenta se guardó bajo el personaje. Se sigue
+        // leyendo para no volver a preguntar, pero solo para ese personaje; otro personaje de la
+        // misma cuenta no hereda una entrada que no es suya.
         let mut roster = Roster::default();
         roster.set("Jhoin", 11011);
 
         assert_eq!(
             resolve(None, &roster, Some(":Jhoin.1234"), Some("Jhoin")),
+            Some(11011),
+            "el personaje actual sigue viendo su equipo mientras la cuenta no tenga entrada"
+        );
+        assert_eq!(
+            resolve(None, &roster, Some(":Jhoin.1234"), Some("Alt Del Main")),
             None,
-            "con la cuenta conocida solo cuenta la cuenta"
+            "otro personaje no lee la entrada de un personaje distinto"
         );
         assert_eq!(
             resolve(None, &roster, None, Some("Jhoin")),
@@ -240,15 +312,80 @@ mod tests {
     }
 
     #[test]
+    fn rf03a_the_account_entry_wins_over_the_character_fallback() {
+        let mut roster = Roster::default();
+        roster.set(":Jhoin.1234", 12014);
+        roster.set("Jhoin", 11011);
+
+        assert_eq!(
+            resolve(None, &roster, Some(":Jhoin.1234"), Some("Jhoin")),
+            Some(12014)
+        );
+    }
+
+    #[test]
+    fn rf03a_a_pick_saved_before_arcdps_knew_the_account_is_promoted() {
+        // Bug del 2026-12-05: se eligió equipo con un personaje antes de que llegara la cuenta;
+        // al conocerla, la entrada se mueve a la cuenta para que la compartan sus personajes.
+        let mut roster = Roster::default();
+        roster.set("Jhoin", 11011);
+
+        promote(&mut roster, Some(":Jhoin.1234"), Some("Jhoin"));
+
+        assert_eq!(roster.get(":Jhoin.1234"), Some(11011));
+        assert_eq!(
+            roster.get("Jhoin"),
+            None,
+            "la entrada del personaje se retira"
+        );
+    }
+
+    #[test]
+    fn rf03a_promotion_does_not_touch_other_characters_or_accounts() {
+        let mut roster = Roster::default();
+        roster.set("Jhoin", 11011);
+        roster.set("Alt Del Main", 12014);
+        roster.set(":Otra.5678", 12015);
+
+        promote(&mut roster, Some(":Jhoin.1234"), Some("Jhoin"));
+
+        assert_eq!(roster.get("Alt Del Main"), Some(12014));
+        assert_eq!(roster.get(":Otra.5678"), Some(12015));
+    }
+
+    #[test]
+    fn rf03a_promotion_keeps_the_account_entry_and_drops_a_stale_character_one() {
+        let mut roster = Roster::default();
+        roster.set(":Jhoin.1234", 12014);
+        roster.set("Jhoin", 11011);
+
+        promote(&mut roster, Some(":Jhoin.1234"), Some("Jhoin"));
+
+        assert_eq!(roster.get(":Jhoin.1234"), Some(12014));
+        assert_eq!(roster.get("Jhoin"), None);
+    }
+
+    #[test]
+    fn rf03a_without_an_account_or_character_there_is_nothing_to_promote() {
+        let mut roster = Roster::default();
+        roster.set("Jhoin", 11011);
+
+        promote(&mut roster, None, Some("Jhoin"));
+        promote(&mut roster, Some(":Jhoin.1234"), None);
+
+        assert_eq!(roster.get("Jhoin"), Some(11011));
+    }
+
+    #[test]
     fn rf03a_picking_a_team_saves_it_under_the_account_only() {
         // Con un equipo manual puesto, elegir otro lo sustituye: si no, la elección no se vería.
         let mut config = Config {
             team_id: Some(11011),
             ..Config::default()
         };
+        config.roster.set("Jhoin", 11011);
 
-        let key = key(Some(":Jhoin.1234"), Some("Jhoin"));
-        remember_under(&mut config, key.as_deref(), 12014);
+        remember_under(&mut config, Some(":Jhoin.1234"), Some("Jhoin"), 12014);
 
         assert_eq!(config.team_id, None);
         assert_eq!(config.roster.len(), 1, "una sola entrada, la de la cuenta");
@@ -257,13 +394,13 @@ mod tests {
     }
 
     #[test]
-    fn rf03a_forgetting_clears_the_key_that_was_read_and_nothing_else() {
+    fn rf03a_forgetting_clears_both_keys_of_the_current_identity_and_nothing_else() {
         let mut config = Config::default();
         config.roster.set(":Jhoin.1234", 12014);
+        config.roster.set("Jhoin", 12014);
         config.roster.set(":Otra.5678", 11011);
 
-        let key = key(Some(":Jhoin.1234"), Some("Jhoin"));
-        forget_under(&mut config, key.as_deref());
+        forget_under(&mut config, Some(":Jhoin.1234"), Some("Jhoin"));
 
         assert_eq!(
             resolve(None, &config.roster, Some(":Jhoin.1234"), Some("Jhoin")),

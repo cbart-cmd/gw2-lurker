@@ -3,6 +3,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.20] - 2026-12-05
+### Corregido
+- El equipo elegido con un personaje antes de que arcdps diera la cuenta se promociona a la cuenta
+  en cuanto llega, así que los demás personajes de esa cuenta ya no vuelven a pedirlo.
+
 ## [0.26.19] - 2026-12-05
 ### Cambiado
 - La caché de teselas del mapa se guarda en `%LOCALAPPDATA%\gw2_lurker\tiles` en vez de en

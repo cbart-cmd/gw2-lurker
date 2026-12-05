@@ -36,6 +36,8 @@ struct Edits {
 
 /// Body of the *Settings* tab: the whole form, without window chrome (T-42).
 pub fn body(ui: &Ui, config: &mut crate::config::Config) {
+    // Si el pick se hizo antes de que arcdps dijera la cuenta, se promociona al abrir Ajustes.
+    crate::team::settle_in(config);
     let table = gw2lurker_core::bundled();
     let language = i18n::effective().code();
     let selected = crate::team::selected_in(config);

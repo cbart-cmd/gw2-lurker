@@ -182,8 +182,9 @@ pub struct Config {
     pub windows: BTreeMap<String, WindowState>,
     /// One team per account (RF-03a), saved as `roster.by_account` and keyed by the account name
     /// arcdps reports; the character name is the key only while arcdps has not answered (or is
-    /// not installed). The `by_character` map of versions up to 0.26.5 is not read. The manual
-    /// `team_id` wins over it.
+    /// not installed). A pick made under the character is read as a fallback and promoted to the
+    /// account once arcdps knows it. The `by_character` map of versions up to 0.26.5 is not read.
+    /// The manual `team_id` wins over it.
     pub roster: gw2lurker_core::Roster,
     /// Último emparejamiento confirmado por equipo (id de equipo → `prompt::matchup_key`), para
     /// abrir solo el selector cuando cambian los rivales (RF-03j).

@@ -4,6 +4,26 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-05 · Equipo por cuenta cuando arcdps llega tarde
+
+- Diagnóstico: `settings.json` tenía entradas por cuenta (`:Lord Rematador.3056` → 12004) y por
+  personaje (`Charrasquidos` → 12004, `Guildwi Daddy`, `Iced Shadows`, `Lord Dictador`). La cuenta
+  de arcdps llega después de cargar el mapa; un pick anterior se guardaba bajo el personaje y
+  `team::resolve` solo leía la cuenta, así que el selector volvía a pedir equipo con otro
+  personaje de la misma cuenta.
+- `team::resolve` lee la cuenta y, si no hay entrada, la del personaje actual. `team::settle_in`
+  promociona la entrada del personaje actual a la cuenta en cuanto arcdps la entrega y retira la
+  del personaje; si la cuenta ya tiene entrada, descarta la obsoleta. `forget` borra ambas claves.
+  No se tocan otras cuentas ni otros personajes; el `by_character` ≤ 0.26.5 sigue sin migrarse.
+- `settle` se ejecuta en el worker, al abrir el selector y en Ajustes. Tests `rf03a_*` nuevos o
+  actualizados en `team.rs`: respaldo por personaje, prioridad de la cuenta, promoción, no tocar
+  otras identidades, `remember`/`forget` de ambas claves.
+- Specs RF-03a y 06 (M-05b/M-05d), ADR-019 y CHANGELOG; `bugs.md` con el informe del jugador.
+- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (404 pasados, 4
+  ignorados) y DLL de 2 132 480 bytes, dentro del límite.
+- No probado dentro del juego: falta que el jugador lo confirme con dos personajes de la misma
+  cuenta.
+
 ## HECHO – 2026-12-05 · Sacar la caché de teselas de OneDrive
 
 - Causa confirmada: `tiles/` vivía en Documentos (redirigido a OneDrive) y se reescribe a menudo.

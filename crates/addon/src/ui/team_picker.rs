@@ -154,7 +154,8 @@ fn auto_open(gate: Gate) {
         return;
     }
     let (selected, confirmed) = {
-        let config = crate::runtime();
+        let mut config = crate::runtime();
+        crate::team::settle_in(&mut config);
         let selected = crate::team::selected_in(&config);
         let confirmed = selected
             .and_then(|team| config.confirmed_matchups.get(&team.to_string()))
@@ -213,6 +214,7 @@ pub fn draw(ui: &Ui, gate: Gate) {
     };
 
     let mut config = crate::runtime();
+    crate::team::settle_in(&mut config);
     let table = gw2lurker_core::bundled();
     let language = i18n::effective().code();
     let selected = crate::team::selected_in(&config);
