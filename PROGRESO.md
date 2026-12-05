@@ -21,6 +21,9 @@ hizo, cómo se verificó y qué quedó pendiente.
   pasados, 4 ignorados) y DLL de 2 130 944 bytes, dentro del límite.
 - Specs 01/02/03 actualizadas y ADR-018 aceptado; el boceto de ruta apunta a la nueva caché.
 - No probado dentro del juego: la migración real se verá en el primer arranque de 0.26.19.
+- Publicado 0.26.19: código `1be53a2`; release `gw2-lurker-v0.26.19`, distribución `a80a35f`.
+  Descarga real verificada: 2 130 944 bytes, `MZ`, MD5
+  `8b7671863bdcadaab95fb7257e6c9240` coincidente.
 
 ## HECHO – 2026-12-04 · Migración de `chrono` a `jiff`
 
