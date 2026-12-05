@@ -12,7 +12,7 @@ window.LK = window.LK || {};
   LK.AMBAR = '#ffbf4d';
   LK.NARANJA = '#ff9b3d';
   // Las teselas las baja el addon a su carpeta; no se commitean (ADR-011). Sin ellas queda el tablero oscuro.
-  LK.TILES = 'file:///C:/Users/Usuario/OneDrive/Documentos/Guild%20Wars%202/addons/gw2_lurker/tiles/';
+  LK.TILES = 'file:///C:/Users/Usuario/AppData/Local/gw2_lurker/tiles/';
   LK.COL = { Red: '#d0453b', Green: '#4fa564', Blue: '#3f86d6', Neutral: '#7f8c98' };
   LK.TIPO = { Camp: 'campamento', Tower: 'torre', Keep: 'fortaleza', Castle: 'castillo', Ruins: 'ruinas', Spawn: 'punto de reaparición' };
   LK.ORIGEN = { garri: 'desde su fortaleza', lateral: 'desde su fortaleza lateral', spawn: 'desde el punto de reaparición', desconocido: 'Origen desconocido' };

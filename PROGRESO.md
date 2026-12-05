@@ -4,6 +4,24 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-05 · Sacar la caché de teselas de OneDrive
+
+- Causa confirmada: `tiles/` vivía en Documentos (redirigido a OneDrive) y se reescribe a menudo.
+  `Nexus.log` del 05/12 muestra 59 teselas guardadas en un solo lote: las tres fronteras actuales
+  son Seared Borderlands y se fuerzan en cada sesión; el resto caduca a 24 h.
+- `catalog::tiles_dir` pasa a `<LocalAppData>\gw2_lurker\tiles` (`FOLDERID_LocalAppData` en
+  `ffi::paths`). Los ajustes, `temp.json` y `guild-names.json` siguen en Documentos.
+- `migrate_legacy_tiles` mueve una vez los `.jpg` de la carpeta antigua (rename, con copia+borrado
+  de respaldo), deja intactos otros ficheros y borra la carpeta si queda vacía. Si algo no se
+  puede mover, se vuelve a descargar.
+- Tests nuevos `rf37_tiles_cache_lives_outside_documents`,
+  `rf37_legacy_tiles_are_moved_out_of_documents` y
+  `rf37_migrating_tiles_keeps_the_already_cached_copy`, más GUID y carpeta de LocalAppData en
+  `ffi::paths`. `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (399
+  pasados, 4 ignorados) y DLL de 2 130 944 bytes, dentro del límite.
+- Specs 01/02/03 actualizadas y ADR-018 aceptado; el boceto de ruta apunta a la nueva caché.
+- No probado dentro del juego: la migración real se verá en el primer arranque de 0.26.19.
+
 ## HECHO – 2026-12-04 · Migración de `chrono` a `jiff`
 
 - Motivo: RUSTSEC-2026-0543 declara `chrono` sin mantenimiento para todas las versiones y sin

@@ -13,8 +13,8 @@ name = "gw2_lurker"
 crate-type = ["cdylib"]
 
 [dependencies]
-gw2lurker-api = { path = "../api", version = "0.26.18" }
-gw2lurker-core = { path = "../core", version = "0.26.18" }
+gw2lurker-api = { path = "../api", version = "0.26.19" }
+gw2lurker-core = { path = "../core", version = "0.26.19" }
 jiff = { version = "1.1", features = ["serde"] }
 # `max_level_info` drops debug!/trace! at compile time. It replaces nexus' `log_filter: "info"`,
 # whose `env_filter` pulled in `regex` (~390 KiB of the DLL) just to parse one level.

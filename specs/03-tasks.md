@@ -206,7 +206,7 @@ Audio retirado del alcance; T-24 ya estaba cerrado. El estado fino está en `PRO
   El espacio se reserva con un `dummy` y el dibujo se pinta en **una sola pasada** con la lista tomada una
   vez (AGENTS §11.12). Módulo `ui::icons`, compartido con T-46. (T-13) — RF-19, RF-38
 
-- **T-29 ✔ (2026-10-31, parcial)** Fondo con las **teselas oficiales**: `tiles.guildwars2.com`, **continente 2, piso 1**, a zoom 5 (**1024 unidades por tesela**; 4 teselas por lado y mapa, 59 en total para los cuatro), descargadas por el worker a `<addon>/tiles/` y dibujadas con `add_image` heredando la **opacidad de la ventana**. Las que aún no están en disco no se dibujan y se van rellenando. Interruptor **Mapa real** en los ajustes. Los iconos van en T-46. (T-14) — RF-37, RF-38
+- **T-29 ✔ (2026-10-31, parcial)** Fondo con las **teselas oficiales**: `tiles.guildwars2.com`, **continente 2, piso 1**, a zoom 5 (**1024 unidades por tesela**; 4 teselas por lado y mapa, 59 en total para los cuatro), descargadas por el worker a `<LocalAppData>\gw2_lurker\tiles\` (ADR-018) y dibujadas con `add_image` heredando la **opacidad de la ventana**. Las que aún no están en disco no se dibujan y se van rellenando. Interruptor **Mapa real** en los ajustes. Los iconos van en T-46. (T-14) — RF-37, RF-38
 
 - **T-46 ✔ (2026-10-31, sin las capturas)** Iconos del mapa como en el juego: círculo del color del equipo
   con el dibujo **dentro**, dibujado con primitivas (`ui::icons`), porque las capturas del usuario (tienda y

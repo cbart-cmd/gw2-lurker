@@ -31,6 +31,14 @@ const FOLDERID_DOCUMENTS: Guid = Guid {
     data4: [0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7],
 };
 
+/// `FOLDERID_LocalAppData` = `{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}`.
+const FOLDERID_LOCAL_APP_DATA: Guid = Guid {
+    data1: 0xF1B3_2785,
+    data2: 0x6FBA,
+    data3: 0x4FCF,
+    data4: [0x9D, 0x55, 0x7B, 0x8E, 0x7F, 0x15, 0x70, 0x91],
+};
+
 const KF_FLAG_DEFAULT: u32 = 0;
 
 #[link(name = "shell32")]
@@ -50,19 +58,23 @@ extern "system" {
 
 /// The user's Documents folder, honouring a OneDrive redirect.
 pub fn documents() -> Option<PathBuf> {
+    known_folder(&FOLDERID_DOCUMENTS)
+}
+
+/// The user's local app data folder (`%LOCALAPPDATA%`), which OneDrive does not sync.
+pub fn local_app_data() -> Option<PathBuf> {
+    known_folder(&FOLDERID_LOCAL_APP_DATA)
+}
+
+/// Resolves a `FOLDERID_*` constant to an existing folder.
+fn known_folder(folder: &Guid) -> Option<PathBuf> {
     let mut raw: *mut u16 = core::ptr::null_mut();
 
-    // SAFETY: `FOLDERID_DOCUMENTS` is a valid GUID constant; a null token means "current user"
-    // and `KF_FLAG_DEFAULT` is the documented flag. `raw` is a valid out-pointer that the call
-    // fills with an allocated, NUL-terminated UTF-16 string, which is freed right below.
-    let result = unsafe {
-        SHGetKnownFolderPath(
-            &FOLDERID_DOCUMENTS,
-            KF_FLAG_DEFAULT,
-            core::ptr::null_mut(),
-            &mut raw,
-        )
-    };
+    // SAFETY: `folder` is a valid GUID constant that outlives the call; a null token means
+    // "current user" and `KF_FLAG_DEFAULT` is the documented flag. `raw` is a valid out-pointer
+    // that the call fills with an allocated, NUL-terminated UTF-16 string, freed right below.
+    let result =
+        unsafe { SHGetKnownFolderPath(folder, KF_FLAG_DEFAULT, core::ptr::null_mut(), &mut raw) };
     if result < 0 || raw.is_null() {
         return None;
     }
@@ -96,6 +108,13 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)]
+    fn local_app_data_is_an_existing_folder() {
+        let local = local_app_data().expect("Windows siempre tiene LocalAppData");
+        assert!(local.is_dir(), "{} deberia existir", local.display());
+    }
+
+    #[test]
     fn the_guid_matches_the_documented_value() {
         // FDD39AD0-238F-46AF-ADB4-6C85480369C7, little endian for the first three fields.
         assert_eq!(FOLDERID_DOCUMENTS.data1, 0xFDD3_9AD0);
@@ -104,6 +123,18 @@ mod tests {
         assert_eq!(
             FOLDERID_DOCUMENTS.data4,
             [0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7]
+        );
+    }
+
+    #[test]
+    fn the_local_app_data_guid_matches_the_documented_value() {
+        // F1B32785-6FBA-4FCF-9D55-7B8E7F157091, little endian for the first three fields.
+        assert_eq!(FOLDERID_LOCAL_APP_DATA.data1, 0xF1B3_2785);
+        assert_eq!(FOLDERID_LOCAL_APP_DATA.data2, 0x6FBA);
+        assert_eq!(FOLDERID_LOCAL_APP_DATA.data3, 0x4FCF);
+        assert_eq!(
+            FOLDERID_LOCAL_APP_DATA.data4,
+            [0x9D, 0x55, 0x7B, 0x8E, 0x7F, 0x15, 0x70, 0x91]
         );
     }
 }

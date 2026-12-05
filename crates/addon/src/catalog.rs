@@ -252,9 +252,21 @@ pub fn objectives_for(api: &Api<WinHttpTransport>) -> Result<Vec<ObjectiveInfo>,
     Ok(guard.1.clone())
 }
 
-/// Directory of the map tiles inside the addon's folder.
+/// Directory of the map tiles inside the addon's local cache.
+///
+/// Map tiles are the only data written again and again (the beta Seared Borderlands are refreshed
+/// on every session), so they stay out of Documents: a Documents folder redirected to OneDrive
+/// would upload the cache over and over (report of 2026-12-05). Settings and names keep living
+/// under `<Documents>\Guild Wars 2\addons\gw2_lurker`.
 pub fn tiles_dir() -> Option<std::path::PathBuf> {
-    Some(crate::config::addon_dir().ok()?.join("tiles"))
+    crate::ffi::paths::local_app_data()
+        .map(|dir| tiles_dir_in(&dir))
+        .or_else(|| Some(crate::config::addon_dir().ok()?.join("tiles")))
+}
+
+/// `<LocalAppData>\gw2_lurker\tiles`, split out so it can be tested without the API.
+pub fn tiles_dir_in(local_app_data: &std::path::Path) -> std::path::PathBuf {
+    local_app_data.join("gw2_lurker").join("tiles")
 }
 
 /// Continent and floor of the WvW maps on the tile server.
@@ -318,6 +330,70 @@ pub fn tile_url(x: u32, y: u32) -> String {
     )
 }
 
+/// Moves tiles cached by older versions from Documents to [`tiles_dir`] and drops the old folder.
+///
+/// The old location is under Documents, which may be redirected to OneDrive, so leaving the cache
+/// there would keep syncing it. Only `.jpg` files are moved; anything else is left alone. A tile
+/// that cannot be moved is downloaded again when needed.
+fn migrate_legacy_tiles() {
+    let Some(target) = tiles_dir() else {
+        return;
+    };
+    let Ok(root) = crate::config::addon_dir() else {
+        return;
+    };
+    let legacy = root.join("tiles");
+    if legacy == target {
+        return;
+    }
+    let moved = move_tiles(&legacy, &target);
+    if moved > 0 {
+        log::info!("tiles: {moved} teselas movidas de la cache anterior a {target:?}");
+    }
+    // `remove_dir` only succeeds when nothing else is left: a stray file keeps the folder.
+    let _ = std::fs::remove_dir(&legacy);
+}
+
+/// Moves the `.jpg` files from `legacy` to `target`, returning how many left the old folder.
+fn move_tiles(legacy: &std::path::Path, target: &std::path::Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(legacy) else {
+        return 0;
+    };
+    if let Err(error) = std::fs::create_dir_all(target) {
+        log::warn!("tiles: no se pudo crear {target:?} ({error})");
+        return 0;
+    }
+    let mut moved = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("jpg") {
+            continue;
+        }
+        let Some(name) = path.file_name() else {
+            continue;
+        };
+        let destination = target.join(name);
+        if destination.exists() {
+            // Already migrated in a previous run: the cache copy wins.
+            if std::fs::remove_file(&path).is_ok() {
+                moved += 1;
+            }
+            continue;
+        }
+        match std::fs::rename(&path, &destination) {
+            Ok(()) => moved += 1,
+            Err(_) => match std::fs::copy(&path, &destination) {
+                Ok(_) => {
+                    let _ = std::fs::remove_file(&path);
+                    moved += 1;
+                }
+                Err(error) => log::warn!("tiles: no se pudo mover {path:?} ({error})"),
+            },
+        }
+    }
+    moved
+}
+
 /// Deletes tiles saved by older versions, whose names did not carry the continent.
 ///
 /// They were the ocean tiles of continent 1: leaving them there wastes a megabyte and, worse,
@@ -358,6 +434,7 @@ pub fn ensure_tiles(maps: &[gw2lurker_core::WvwMap]) {
     if maps.is_empty() || STARTED.get().is_some() {
         return;
     }
+    migrate_legacy_tiles();
     forget_stale_tiles(&format!("{TILE_CONTINENT}-{TILE_FLOOR}-"));
 
     let now = std::time::SystemTime::now();
@@ -585,5 +662,53 @@ mod tests {
 
         assert_eq!(render_snapshot.as_ref(), original);
         assert_eq!(cache.get(5, 11).as_deref(), Some(refreshed.as_slice()));
+    }
+
+    #[test]
+    fn rf37_tiles_cache_lives_outside_documents() {
+        let dir = tiles_dir_in(std::path::Path::new("C:/Users/example/AppData/Local"));
+        assert_eq!(
+            dir,
+            std::path::Path::new("C:/Users/example/AppData/Local/gw2_lurker/tiles")
+        );
+    }
+
+    #[test]
+    fn rf37_legacy_tiles_are_moved_out_of_documents() {
+        let root =
+            std::env::temp_dir().join(format!("gw2lurker-tiles-move-{}", std::process::id()));
+        let legacy = root.join("Documents/tiles");
+        let target = root.join("Local/gw2_lurker/tiles");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&legacy).expect("legacy dir");
+        std::fs::write(legacy.join("2-1-5-1-1.jpg"), vec![1u8; 8]).expect("legacy tile");
+        std::fs::write(legacy.join("keep.txt"), b"keep").expect("unrelated file");
+
+        assert_eq!(move_tiles(&legacy, &target), 1);
+        assert!(!legacy.join("2-1-5-1-1.jpg").exists());
+        assert!(target.join("2-1-5-1-1.jpg").exists());
+        assert!(legacy.join("keep.txt").exists(), "solo se mueven las .jpg");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rf37_migrating_tiles_keeps_the_already_cached_copy() {
+        let root =
+            std::env::temp_dir().join(format!("gw2lurker-tiles-keep-{}", std::process::id()));
+        let legacy = root.join("Documents/tiles");
+        let target = root.join("Local/gw2_lurker/tiles");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&legacy).expect("legacy dir");
+        std::fs::create_dir_all(&target).expect("cache dir");
+        std::fs::write(legacy.join("2-1-5-1-1.jpg"), vec![1u8; 8]).expect("legacy tile");
+        std::fs::write(target.join("2-1-5-1-1.jpg"), vec![2u8; 8]).expect("cached tile");
+
+        assert_eq!(move_tiles(&legacy, &target), 1);
+        assert!(!legacy.join("2-1-5-1-1.jpg").exists());
+        assert_eq!(
+            std::fs::read(target.join("2-1-5-1-1.jpg")).expect("read cached tile"),
+            vec![2u8; 8]
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

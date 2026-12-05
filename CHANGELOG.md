@@ -3,6 +3,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.19] - 2026-12-05
+### Cambiado
+- La caché de teselas del mapa se guarda en `%LOCALAPPDATA%\gw2_lurker\tiles` en vez de en
+  Documentos, y la que hubiera allí se migra una vez al arrancar. Deja de sincronizarse con
+  OneDrive y desaparece el tráfico que provocaba el refresco de las teselas beta.
+
 ## [0.26.18] - 2026-12-04
 ### Técnico
 - El manejo de fechas pasa de `chrono` a `jiff` (instantes UTC con precisión de nanosegundos);

@@ -110,7 +110,7 @@ del decorado nunca avisan (RF-19e). El pop-up consume la misma lista, de una en 
 | `settings.json` | `<Documentos>\Guild Wars 2\addons\gw2_lurker\` | ajustes, estado de la ventana, `followed` y **`guild_names` (solo los clanes seguidos)** | para siempre |
 | `temp.json` | igual | `[TAG] Nombre` de los clanes que han reclamado algo **en la sesión**, tope 500 | **se borra en cada arranque** |
 | `guild-names.json` | igual | índice para buscar por subcadena; **no** se tiene en memoria | hasta que se cambie el índice |
-| `tiles/*.jpg` | igual | teselas del mapa (RF-37) | caché; se puede borrar |
+| `tiles/*.jpg` | `<LocalAppData>\gw2_lurker\tiles\` | teselas del mapa (RF-37) | caché; se puede borrar; fuera de OneDrive |
 
 - La escritura de los ajustes vive en `addon::writer`: la UI le manda una copia y el hilo se queda
   con la última, como mucho dos guardados por segundo; en `unload` se hace un guardado final y `join`.
@@ -120,6 +120,10 @@ del decorado nunca avisan (RF-19e). El pop-up consume la misma lista, de una en 
   (`addon::guild_index`), y la búsqueda lo lee y lo suelta en su propio hilo (`addon::search`).
 - Al cargar se migra una sola vez el `settings.json`/`config.json` de la carpeta antigua de Nexus;
   el viejo no se borra.
+- La caché de teselas vive en `<LocalAppData>\gw2_lurker\tiles\` (`FOLDERID_LocalAppData`) y no en
+  Documentos: se refresca a menudo (Seared en cada sesión, el resto cada 24 h) y, con Documentos
+  redirigido a OneDrive, cada refresco acababa en la nube. Al arrancar se mueven una vez las
+  teselas de la carpeta antigua y esta se borra si queda vacía (ADR-018).
 
 ## 7. Mapa simplificado (ADR-002)
 
