@@ -3,6 +3,11 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.22] - 2026-12-05
+### Cambiado
+- Al arrancar se borra el `temp.json` que dejaban las versiones anteriores; el addon ya no lo
+  escribe.
+
 ## [0.26.21] - 2026-12-05
 ### Cambiado
 - El addon deja de escribir `temp.json` en su carpeta: los nombres de los clanes vistos en la

@@ -103,7 +103,7 @@ Estado global (en `addon/src/lib.rs` y `worker.rs`):
 
 <!-- GENERADO: no editar debajo; se rehace con scripts/gen_modelo.ps1 -->
 
-Generado el 2026-12-05 22:44 desde el commit `dc80c74`.
+Generado el 2026-12-05 22:53 desde el commit `5d12dce`.
 
 ## Crate `core`
 
@@ -1180,7 +1180,7 @@ Where the interface language comes from (RF-44).
 **Tests (5):** `rf44_nexus_settings_language_is_read`, `rf44_nexus_settings_without_language_is_none`, `rf44_locale_identifier_matches_display_name`, `rf44_extras_codes_match_the_game_enum`, `rf44_no_extras_event_means_no_answer`
 
 
-### `crates/addon/src/lib.rs` (332 líneas)
+### `crates/addon/src/lib.rs` (333 líneas)
 
 Raidcore Nexus addon (cdylib).
 
@@ -1337,23 +1337,28 @@ Guild search for the follow selector (T-44).
 **Tests (3):** `t44_a_search_is_not_started_on_top_of_another`, `t44_the_results_on_screen_survive_a_new_search`, `t44_only_guild_ids_are_looked_up`
 
 
-### `crates/addon/src/session_names.rs` (112 líneas)
+### `crates/addon/src/session_names.rs` (155 líneas)
 
 Nombres de los clanes que han reclamado algo **en esta sesión** (RF-20b).
 
 **Contenido:**
 
 - `pub const MAX_NAMES` — Tope de seguridad: una sesión muy larga no debe crecer sin freno.
+- `const LEGACY_FILE` — Nombre del fichero que escribían las versiones ≤0.26.20; solo se usa para borrarlo.
 - `static SLOT` — Acceso perezoso a `SLOT`.
 - `fn slot() -> &'static Mutex<BTreeMap<String, String>>` — Acceso perezoso a `SLOT`.
 - `pub fn reset()` — Vacía la sesión: se llama al cargar el addon, así que cada vez que se entra al juego se empieza de cero.
+- `pub fn remove_legacy()` — Borra el `temp.json` heredado de versiones anteriores, si existe. Es best-effort: el addon ya no escribe ese fichero, así que no vuelve a aparecer.
+- `fn remove_legacy_in(dir: &std::path::Path) -> std::io::Result<bool>` — [`remove_legacy`] sobre una carpeta, para probarlo sin tocar los ficheros del jugador.
 - `pub fn all() -> BTreeMap<String, String>` — Copia de lo que hay en la sesión, para publicarlo con el dashboard.
 - `fn normalize_names(names: &BTreeMap<String, String>) -> BTreeMap<String, String>` — Copia un mapa id→nombre con los ids normalizados (gana el primero si chocan).
 - `pub fn merge(names: &BTreeMap<String, String>)` — Añade los nombres que faltaban, hasta el tope. Los ids repetidos conservan el primer nombre.
 
-**Usa (interno):** `gw2lurker_core::normalize_guild_id`
+**Usa (interno):** `crate::config`, `gw2lurker_core::normalize_guild_id`
 
-**Tests (2):** `rf20b_session_name_ids_are_normalized`, `rf20b_the_session_is_kept_in_memory_until_the_cap`
+**APIs externas:** `disco: fs::remove_file`
+
+**Tests (3):** `rf20b_session_name_ids_are_normalized`, `rf20b_the_legacy_file_is_removed_once`, `rf20b_the_session_is_kept_in_memory_until_the_cap`
 
 
 ### `crates/addon/src/team.rs` (496 líneas)
@@ -1424,7 +1429,7 @@ Alert widget (T-13, RF-19): the recent captures and claims, newest first.
 **Tests (11):** `rf19d_placement_remembers_the_popup_position_not_the_parent`, `rnf01_popup_stack_and_native_draw_budget`, `rf19_the_widget_forgets_what_is_old`, `rf19d_every_alert_the_player_follows_can_be_interrupted`, `rf19_a_flip_names_both_colours`, `rf21_claims_name_the_guild`, `rf19_unclaim_says_released`, `rf19_the_map_is_drawn_in_its_own_colour_and_the_rest_in_grey`, `rf19f_line_uses_my_team_and_marks_high_value`, `rf19f_relative_age_uses_seconds_minutes_and_hours`, `rf19_the_owner_colours_are_told_apart`
 
 
-### `crates/addon/src/ui/follow.rs` (628 líneas)
+### `crates/addon/src/ui/follow.rs` (627 líneas)
 
 Followed guilds selector (T-44).
 
@@ -2114,7 +2119,7 @@ Off-thread writer for the settings file.
 - `bugs.md` — Bugs — Bandeja de entrada de fallos. **No se borra**: cada bug se queda con su marca. `[x]` cuando creo que está arreglado, con la versión en la que sale el arreglo, para que el jugador pueda comprobarlo y tacharlo del todo si…
 - `Cargo.lock`
 - `Cargo.toml`
-- `CHANGELOG.md` — Changelog — Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/). sesión se quedan solo en memoria y se pierden al cerrar el juego. en cuanto llega, así que los demás…
+- `CHANGELOG.md` — Changelog — Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/). escribe. sesión se quedan solo en memoria y se pierden al cerrar el juego.
 - `CLAUDE.md` —  — Lee y sigue `AGENTS.md` (instrucciones completas para agentes de IA de este repositorio).
 - `deny.toml` — RUSTSEC-2024-0384 (instant) y RUSTSEC-2024-0436 (paste): avisos de "sin mantenimiento" en crates que arrastra `nexus-rs`. No son vulnerabilidades, están fuera de nuestro control y no podemos actualizarlos por separado: s…
 - `docs/agents/lecciones.md` — Lecciones con contexto (referencia de AGENTS.md) — Texto completo de las reglas que en `AGENTS.md` van en una línea. Cada punto sale de un fallo real. Léelo cuando la tarea toque tests, imgui, el candado `RUNTIME` o `settings.json`; no hace falta cargarlo en cada sesión.

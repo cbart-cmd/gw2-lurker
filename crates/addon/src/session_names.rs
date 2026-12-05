@@ -2,7 +2,8 @@
 //!
 //! Viven **solo en memoria**: no se escriben en disco. Hasta la 0.26.20 se volcaban en un
 //! `temp.json` que se borraba en cada arranque; ese fichero se eliminó el 2026-12-05 porque nadie
-//! lo leía y la copia en memoria ya era la fuente real (petición del jugador).
+//! lo leía y la copia en memoria ya era la fuente real (petición del jugador). El `temp.json` que
+//! hayan dejado las versiones anteriores se borra una vez al cargar (`remove_legacy`).
 //!
 //! El reparto completo de nombres de clan queda así (ADR-016):
 //! - `settings.json` → **solo los clanes que sigues** (`Config::guild_names`).
@@ -17,6 +18,9 @@ use std::sync::{Mutex, OnceLock};
 /// Tope de seguridad: una sesión muy larga no debe crecer sin freno.
 pub const MAX_NAMES: usize = 500;
 
+/// Nombre del fichero que escribían las versiones ≤0.26.20; solo se usa para borrarlo.
+const LEGACY_FILE: &str = "temp.json";
+
 static SLOT: OnceLock<Mutex<BTreeMap<String, String>>> = OnceLock::new();
 
 fn slot() -> &'static Mutex<BTreeMap<String, String>> {
@@ -30,6 +34,28 @@ pub fn reset() {
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .clear();
+}
+
+/// Borra el `temp.json` heredado de versiones anteriores, si existe. Es best-effort: el addon ya
+/// no escribe ese fichero, así que no vuelve a aparecer.
+pub fn remove_legacy() {
+    let Ok(dir) = crate::config::addon_dir() else {
+        return;
+    };
+    match remove_legacy_in(&dir) {
+        Ok(true) => log::info!("nombres de la sesión: temp.json heredado borrado"),
+        Ok(false) => {}
+        Err(error) => log::warn!("no se pudo borrar el temp.json heredado: {error}"),
+    }
+}
+
+/// [`remove_legacy`] sobre una carpeta, para probarlo sin tocar los ficheros del jugador.
+fn remove_legacy_in(dir: &std::path::Path) -> std::io::Result<bool> {
+    match std::fs::remove_file(dir.join(LEGACY_FILE)) {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
 }
 
 /// Copia de lo que hay en la sesión, para publicarlo con el dashboard.
@@ -83,6 +109,26 @@ mod tests {
             Some("[TAG] Clan")
         );
         assert_eq!(normalized.len(), 1);
+    }
+
+    #[test]
+    fn rf20b_the_legacy_file_is_removed_once() {
+        let dir = std::env::temp_dir().join(format!(
+            "gw2lurker-legacy-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(LEGACY_FILE), b"{}").unwrap();
+
+        assert!(remove_legacy_in(&dir).unwrap(), "el fichero existía");
+        assert!(!dir.join(LEGACY_FILE).exists(), "y se borra");
+        assert!(
+            !remove_legacy_in(&dir).unwrap(),
+            "la segunda vez no hay nada"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

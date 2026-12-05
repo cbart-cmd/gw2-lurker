@@ -264,6 +264,7 @@ fn load() {
     log::info!("WvW Lurker: {}", arc_team::describe());
     keybinds::remember_shortcut();
     session_names::reset();
+    session_names::remove_legacy();
     guild_index::ensure_present();
     lang::subscribe();
     arc_team::subscribe();

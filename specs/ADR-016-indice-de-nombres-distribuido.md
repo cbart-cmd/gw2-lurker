@@ -19,7 +19,8 @@
      desde que se arrancó el juego se guardan en `session_names`, con tope de 500 entradas, y se
      pierden al cerrar. Hasta la 0.26.20 se escribían en `temp.json`, que **se borraba al cargar el
      addon** (petición del jugador, 2026-11-01). El fichero se eliminó el 2026-12-05 porque nadie
-     lo leía: la copia en memoria ya era la fuente real.
+     lo leía: la copia en memoria ya era la fuente real. Al cargar se borra el `temp.json` que
+     hayan dejado las versiones anteriores.
   3. **`guild-names.json` es solo el índice de búsqueda.** No se lee al arrancar, no se tiene en
      memoria y no se toca en el render: lo lee el hilo de la búsqueda, lo filtra por subcadena y
      lo suelta.
