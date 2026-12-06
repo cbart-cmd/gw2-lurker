@@ -21,8 +21,7 @@ hizo, cómo se verificó y qué quedó pendiente.
   ignorados) y DLL de 2 131 456 bytes.
 - No probado en el juego: requiere reiniciar GW2 para cargar la 0.26.23. Si vuelve a salir, el
   log `Nexus.log` dirá el motivo (`NoTeam`, `Stale` o `NewMatchup`) y los datos de la decisión.
-- Publicado 0.26.23: código pendiente del commit; release `gw2-lurker-v0.26.23`, distribución
-  `9212630`. Descarga real verificada: 2 131 456 bytes, `MZ`, MD5
+- Publicado 0.26.23: código `92f2901`; release `gw2-lurker-v0.26.23`, distribución `9212630`. Descarga real verificada: 2 131 456 bytes, `MZ`, MD5
   `e60627510382dd11f730511f282a4eae` coincidente.
 
 ## HECHO – 2026-12-05 · Eliminar `temp.json`
