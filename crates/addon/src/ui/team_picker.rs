@@ -64,6 +64,8 @@ struct Entry {
     map_id: u32,
     since: Option<Instant>,
     settled: bool,
+    /// Whether the last self-join was already replayed for this entry.
+    replayed: bool,
 }
 
 impl Entry {
@@ -75,6 +77,7 @@ impl Entry {
                 map_id,
                 since: in_wvw.then_some(now),
                 settled: false,
+                replayed: false,
             };
         }
         in_wvw
@@ -113,6 +116,12 @@ fn step(
     }
 }
 
+/// Whether the reason for opening disappeared while the window was up: it opened because there was
+/// no team and arcdps has given the account in the meantime (bug report of 2026-12-06).
+fn resolved_while_open(reason: Option<Prompt>, selected: Option<u32>) -> bool {
+    reason == Some(Prompt::NoTeam) && selected.is_some()
+}
+
 static PICKER: Mutex<Picker> = Mutex::new(Picker {
     open: false,
     reason: None,
@@ -126,6 +135,7 @@ static ENTRY: Mutex<Entry> = Mutex::new(Entry {
     map_id: 0,
     since: None,
     settled: false,
+    replayed: false,
 });
 
 fn picker() -> std::sync::MutexGuard<'static, Picker> {
@@ -145,11 +155,18 @@ pub fn open(reason: Option<Prompt>) {
 /// the entry is still pending: once decided it costs one lock per frame.
 fn auto_open(gate: Gate) {
     let map_id = crate::context::snapshot().map_id;
-    let due = ENTRY.lock().unwrap_or_else(|error| error.into_inner()).due(
-        map_id,
-        gate.show_ui,
-        Instant::now(),
-    );
+    let due = {
+        let mut entry = ENTRY.lock().unwrap_or_else(|error| error.into_inner());
+        let due = entry.due(map_id, gate.show_ui, Instant::now());
+        // Si la cuenta sigue sin llegar, se pide a Nexus que repita el último `SELF_JOIN`: el
+        // addon pudo cargarse con el mapa ya empezado (informe del jugador, 2026-12-06). Una
+        // sola vez por entrada, por si acaso.
+        if due && !entry.replayed && crate::arc_team::self_account().is_none() {
+            entry.replayed = true;
+            crate::arc_team::replay();
+        }
+        due
+    };
     if !due {
         return;
     }
@@ -175,7 +192,14 @@ fn auto_open(gate: Gate) {
     );
     match &decided {
         Step::Open(reason) => {
-            log::info!("selector de equipo: se abre solo ({reason:?})");
+            log::info!(
+                "selector de equipo: se abre solo ({reason:?}; equipo guardado {selected:?}, cuenta {}, confirmado {confirmed:?}, actual {current:?})",
+                if crate::arc_team::self_account().is_some() {
+                    "conocida"
+                } else {
+                    "desconocida"
+                }
+            );
             open(Some(*reason));
         }
         Step::Record(key) => {
@@ -203,6 +227,15 @@ pub fn draw(ui: &Ui, gate: Gate) {
     auto_open(gate);
     let state = *picker();
     if !state.open || !gate.settings_available() {
+        return;
+    }
+    // Se abrió por «sin equipo» y el equipo aparece mientras está en pantalla: la pregunta ya no
+    // tiene sentido, así que se cierra sola (informe del jugador, 2026-12-06).
+    if resolved_while_open(state.reason, crate::team::selected()) {
+        log::info!("selector de equipo: se cierra solo, ya hay equipo mientras estaba abierto");
+        let mut slot = picker();
+        slot.open = false;
+        slot.reason = None;
         return;
     }
     // Mientras el selector está en pantalla hacen falta los nueve emparejamientos: sin esto la

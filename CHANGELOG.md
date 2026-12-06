@@ -3,6 +3,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.23] - 2026-12-06
+### Corregido
+- El equipo deja de pedirse otra vez al entrar con otro personaje de la misma cuenta cuando arcdps
+  llega tarde o el addon se carga con el mapa ya empezado: se pide el replay del último
+  `SELF_JOIN`, el selector se cierra solo si el equipo aparece y el log dice el motivo.
+### Técnico
+- DLL release: 2 131 456 bytes; MD5 `e60627510382dd11f730511f282a4eae`.
+
 ## [0.26.22] - 2026-12-05
 ### Cambiado
 - Al arrancar se borra el `temp.json` que dejaban las versiones anteriores; el addon ya no lo

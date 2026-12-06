@@ -103,7 +103,7 @@ Estado global (en `addon/src/lib.rs` y `worker.rs`):
 
 <!-- GENERADO: no editar debajo; se rehace con scripts/gen_modelo.ps1 -->
 
-Generado el 2026-12-05 22:53 desde el commit `5d12dce`.
+Generado el 2026-12-06 11:58 desde el commit `94b3c0f`.
 
 ## Crate `core`
 
@@ -730,7 +730,7 @@ Alert lines: the events of the session turned into something the widget can draw
 **Usa (interno):** `crate::worker`, `gw2lurker_core::AlertFilter`, `gw2lurker_core::diff`, `gw2lurker_core::FollowList`, `gw2lurker_core::model`, `gw2lurker_core::ObjectiveType`
 
 
-### `crates/addon/src/arc_team.rs` (77 líneas)
+### `crates/addon/src/arc_team.rs` (91 líneas)
 
 Which team the player is on, as arcdps sees it (RF-03a).
 
@@ -739,6 +739,7 @@ Which team the player is on, as arcdps sees it (RF-03a).
 - `static SELF_TEAM` — arcdps team of the local player; `-1` until arcdps reports it.
 - `static ACCOUNT` — Account name arcdps reports for the local player, `None` until the first self-join.
 - `pub fn subscribe()` — Subscribes to arcdps' self-join event. Must be called from `load`.
+- `pub fn replay()` — Asks Nexus to repeat the last [`SELF_JOIN`], so the account is known even when the addon loaded with the map already running (the event had fired before we subscribed). Without this the account stays…
 - `fn on_self_join(payload: Option<&nexus::event::arc::AgentUpdate>)` — Callback del evento de ArcDPS «self join»: guarda el equipo del jugador en `SELF_TEAM`.
 - `pub fn self_team_tag() -> Option<u16>` — Opaque arcdps team tag of the local player, if arcdps has reported one.
 - `pub fn self_account() -> Option<String>` — Account name arcdps reported for the local player (`:Jhoin.1234`, with the colon arcdps puts in front; verified in the game on 2026-11-01), which is the key the team is saved under (RF-03a).
@@ -1337,7 +1338,7 @@ Guild search for the follow selector (T-44).
 **Tests (3):** `t44_a_search_is_not_started_on_top_of_another`, `t44_the_results_on_screen_survive_a_new_search`, `t44_only_guild_ids_are_looked_up`
 
 
-### `crates/addon/src/session_names.rs` (155 líneas)
+### `crates/addon/src/session_names.rs` (158 líneas)
 
 Nombres de los clanes que han reclamado algo **en esta sesión** (RF-20b).
 
@@ -1896,7 +1897,7 @@ La línea de estado de la ventana: salud del sondeo, partida, equipo y origen de
 **APIs externas:** `nexus::imgui::Ui`, `nexus::imgui::StyleColor`, `imgui::Ui`, `imgui::StyleColor`, `imgui (dibuja con &Ui)`
 
 
-### `crates/addon/src/ui/team_picker.rs` (538 líneas)
+### `crates/addon/src/ui/team_picker.rs` (571 líneas)
 
 The team picker, a window of its own (RF-03a, RF-03j).
 
@@ -1913,6 +1914,7 @@ The team picker, a window of its own (RF-03a, RF-03j).
   - `fn due(&mut self, map_id: u32, in_wvw: bool, now: Instant) -> bool` — Whether this entry still has to be checked. A new map re-arms it; only maps where the window may open (WvW and Armistice Bastion) count, and only after [`GRACE`].
 - `enum Step` — What to do with one entry once its grace is over.
 - `fn step(…)` — Decide qué hacer al entrar en un mapa: abrir el selector, apuntar el emparejamiento sin preguntar, esperar datos o nada.
+- `fn resolved_while_open(reason: Option<Prompt>, selected: Option<u32>) -> bool` — Whether the reason for opening disappeared while the window was up: it opened because there was no team and arcdps has given the account in the meantime (bug report of 2026-12-06).
 - `static PICKER` — Bloquea `PICKER` recuperándose de un mutex envenenado.
 - `static ENTRY` — Último mapa en que se entró y si esa entrada ya se comprobó (RF-03j).
 - `fn picker() -> std::sync::MutexGuard<'static, Picker>` — Bloquea `PICKER` recuperándose de un mutex envenenado.
@@ -1932,12 +1934,12 @@ The team picker, a window of its own (RF-03a, RF-03j).
 - `fn colour_rgba(colour: TeamColor) -> [f32; 4]` — Same colours as the in-game WvW panel, so the list is recognisable at a glance.
 - `mod tests`
 
-**Usa (interno):** `crate::config`, `crate::context`, `crate::i18n`, `crate::runtime`, `crate::team`, `crate::worker`, `gw2lurker_core::bundled`, `gw2lurker_core::model`, `gw2lurker_core::prompt`, `super::status`, `super::theme`
+**Usa (interno):** `crate::arc_team`, `crate::config`, `crate::context`, `crate::i18n`, `crate::runtime`, `crate::team`, `crate::worker`, `gw2lurker_core::bundled`, `gw2lurker_core::model`, `gw2lurker_core::prompt`, `super::status`, `super::theme`
 
 **APIs externas:** `nexus::imgui`, `nexus::imgui::ComboBoxHeight`, `imgui::ComboBoxHeight`, `imgui (dibuja con &Ui)`
 
 
-### `crates/addon/src/ui/team_picker/tests.rs` (179 líneas)
+### `crates/addon/src/ui/team_picker/tests.rs` (194 líneas)
 
 Tests of the team picker: the narrowing and when it opens by itself (RF-03a, RF-03j).
 
@@ -1945,7 +1947,7 @@ Tests of the team picker: the narrowing and when it opens by itself (RF-03a, RF-
 
 - `fn candidate(team_id: u32, match_id: &str, color: TeamColor) -> Candidate` — Crea un `Candidate` de prueba con equipo, match y color.
 
-**Tests (8):** `rf03a_narrowing_starts_at_the_saved_team`, `rf03a_both_regions_are_always_offered`, `rf03a_the_colour_is_offered_before_any_data`, `rf03a_narrowing_is_remembered_between_frames`, `rf03a_three_steps_bring_the_list_down_to_a_handful`, `rf03a_picking_and_clearing_are_told_apart`, `rf03j_each_map_entry_is_checked_once_after_the_grace`, `rf03j_an_entry_waits_for_data_and_records_the_first_matchup_silently`
+**Tests (9):** `rf03a_narrowing_starts_at_the_saved_team`, `rf03a_both_regions_are_always_offered`, `rf03a_the_colour_is_offered_before_any_data`, `rf03a_narrowing_is_remembered_between_frames`, `rf03a_three_steps_bring_the_list_down_to_a_handful`, `rf03a_picking_and_clearing_are_told_apart`, `rf03j_each_map_entry_is_checked_once_after_the_grace`, `rf03j_a_no_team_prompt_closes_when_the_team_appears`, `rf03j_an_entry_waits_for_data_and_records_the_first_matchup_silently`
 
 
 ### `crates/addon/src/ui/theme.rs` (119 líneas)
@@ -2119,7 +2121,7 @@ Off-thread writer for the settings file.
 - `bugs.md` — Bugs — Bandeja de entrada de fallos. **No se borra**: cada bug se queda con su marca. `[x]` cuando creo que está arreglado, con la versión en la que sale el arreglo, para que el jugador pueda comprobarlo y tacharlo del todo si…
 - `Cargo.lock`
 - `Cargo.toml`
-- `CHANGELOG.md` — Changelog — Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/). escribe. sesión se quedan solo en memoria y se pierden al cerrar el juego.
+- `CHANGELOG.md` — Changelog — Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/). llega tarde o el addon se carga con el mapa ya empezado: se pide el replay del último escribe.
 - `CLAUDE.md` —  — Lee y sigue `AGENTS.md` (instrucciones completas para agentes de IA de este repositorio).
 - `deny.toml` — RUSTSEC-2024-0384 (instant) y RUSTSEC-2024-0436 (paste): avisos de "sin mantenimiento" en crates que arrastra `nexus-rs`. No son vulnerabilidades, están fuera de nuestro control y no podemos actualizarlos por separado: s…
 - `docs/agents/lecciones.md` — Lecciones con contexto (referencia de AGENTS.md) — Texto completo de las reglas que en `AGENTS.md` van en una línea. Cada punto sale de un fallo real. Léelo cuando la tarea toque tests, imgui, el candado `RUNTIME` o `settings.json`; no hace falta cargarlo en cada sesión.

@@ -136,8 +136,23 @@ fn rf03j_each_map_entry_is_checked_once_after_the_grace() {
     assert!(!entry.due(15, false, start + GRACE * 9));
 
     let back = start + GRACE * 10;
+    entry.replayed = true;
     assert!(!entry.due(LOUNGE, true, back), "otra entrada: otra espera");
+    assert!(!entry.replayed, "y se vuelve a pedir el self-join");
     assert!(entry.due(LOUNGE, true, back + GRACE), "y otra comprobación");
+}
+
+#[test]
+fn rf03j_a_no_team_prompt_closes_when_the_team_appears() {
+    // Bug del 2026-12-06: arcdps llegó después de abrirse el selector; si el equipo aparece
+    // mientras está en pantalla, la pregunta ya no tiene sentido.
+    assert!(resolved_while_open(Some(Prompt::NoTeam), Some(12014)));
+    assert!(!resolved_while_open(Some(Prompt::NoTeam), None));
+    assert!(
+        !resolved_while_open(Some(Prompt::NewMatchup), Some(12014)),
+        "un cambio de emparejamiento sigue pidiendo confirmación"
+    );
+    assert!(!resolved_while_open(None, Some(12014)));
 }
 
 #[test]

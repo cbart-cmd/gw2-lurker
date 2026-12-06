@@ -25,7 +25,12 @@ Estado: `[ ]` pendiente · `[x]` arreglado según el addon (a falta de que el ju
 - **Hecho (0.26.20):** `team::resolve` lee la entrada del personaje actual como respaldo si la
   cuenta aún no tiene ninguna, y `team::settle_in` la promociona a la cuenta en cuanto arcdps la
   entrega; `forget` borra ambas claves. Solo se toca el personaje actual.
-- **Pendiente:** confirmarlo dentro del juego.
+- **Reabierto (2026-12-06, 0.26.22):** vuelve a pasar con otro personaje de la misma cuenta. Se
+  añade el replay de `EV_ARCDPS_SELF_JOIN` al cargar y antes de decidir, para que la cuenta llegue
+  aunque el addon se haya cargado con el mapa ya empezado; si el equipo aparece con el selector
+  abierto, se cierra solo. El log dirá el motivo (`NoTeam`, `Stale` o `NewMatchup`) si persiste.
+- **Hecho (0.26.23):** `arc_team::replay` + `team_picker::resolved_while_open`. Pendiente de
+  confirmar en el juego.
 
 ## [x] El selector de equipo muestra un solo equipo por color (2026-12-04)
 - Con el selector abierto, el desplegable de equipo solo ofrece un equipo por color (los del

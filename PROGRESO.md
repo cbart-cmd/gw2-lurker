@@ -4,6 +4,27 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-06 · Selector de equipo otra vez al cambiar de personaje
+
+- Reabierto el fallo de 2026-12-05: con otro personaje de la misma cuenta el selector volvía a
+  pedir equipo. Causa probable: el addon se carga con el mapa ya empezado (o arcdps dispara su
+  `SELF_JOIN` antes de que nos suscribamos), así que la cuenta no se conoce en esa sesión y el
+  personaje nuevo no tiene entrada; `resolve` devuelve `None` y el selector abre `NoTeam`.
+- `arc_team::replay` pide a Nexus el último `EV_ARCDPS_SELF_JOIN`; se llama al suscribirse y, si la
+  cuenta sigue sin llegar, una vez al comprobar la entrada (`team_picker`). El addon hermano
+  `gw2-rotation-builds` ya lo hace al cargar.
+- Si el selector se abrió por `NoTeam` y el equipo aparece mientras está abierto, se cierra solo
+  (`resolved_while_open`). El log del selector añade equipo guardado, si la cuenta se conoce y las
+  claves de emparejamiento, para poder diagnosticar si vuelve a pasar.
+- Tests: `rf03j_a_no_team_prompt_closes_when_the_team_appears` y el reset del replay por entrada.
+- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (405 pasados, 4
+  ignorados) y DLL de 2 131 456 bytes.
+- No probado en el juego: requiere reiniciar GW2 para cargar la 0.26.23. Si vuelve a salir, el
+  log `Nexus.log` dirá el motivo (`NoTeam`, `Stale` o `NewMatchup`) y los datos de la decisión.
+- Publicado 0.26.23: código pendiente del commit; release `gw2-lurker-v0.26.23`, distribución
+  `9212630`. Descarga real verificada: 2 131 456 bytes, `MZ`, MD5
+  `e60627510382dd11f730511f282a4eae` coincidente.
+
 ## HECHO – 2026-12-05 · Eliminar `temp.json`
 
 - Petición del jugador: quitar `temp.json`. Se comprobó que **nadie lo leía** (solo lo escribía

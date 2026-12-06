@@ -18,10 +18,16 @@
   3. `forget` borra las dos claves de la identidad actual (cuenta y personaje).
   4. El formato viejo `roster.by_character` (≤ 0.26.5) sigue **sin migrarse**: es un campo distinto
      y no se puede saber a qué cuenta pertenece cada personaje.
+  5. **Actualizado el 2026-12-06:** si el addon se carga con el mapa ya empezado, pide el **replay**
+     del último `EV_ARCDPS_SELF_JOIN` (`arc_team::replay`); si la cuenta no llegó, se vuelve a pedir
+     al comprobar la entrada. Si el selector se abrió por no haber equipo y el equipo aparece
+     mientras está abierto, se cierra solo (`team_picker::resolved_while_open`).
 - **Alternativas descartadas:** alargar la espera de 5 s (no garantiza que el evento haya llegado);
   un equipo global cuando no hay cuenta (una segunda cuenta heredaría el de la primera); migrar
   todas las entradas de personaje a la cuenta actual (podrían ser de otras cuentas, como los
   `12007` del informe); leer solo la cuenta y no el personaje (es el fallo que se corrige).
 - **Consecuencias:** un pick hecho antes de que arcdps responda se conserva y pasa a ser el de la
   cuenta; los personajes de esa cuenta dejan de recibir el selector. Las entradas huérfanas de
-  personajes que no se vuelvan a jugar quedan inertes, sin atribuirse a nadie.
+  personajes que no se vuelvan a jugar quedan inertes, sin atribuirse a nadie. El replay cubre el
+  caso de cargarse con el mapa ya empezado y el cierre automático evita que quede en pantalla una
+  pregunta que ya no aplica.

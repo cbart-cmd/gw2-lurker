@@ -14,7 +14,10 @@
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Mutex;
 
-use nexus::event::{arc::SELF_JOIN, event_consume};
+use nexus::event::{
+    arc::{REPLAY_SELF_JOIN, SELF_JOIN},
+    event_consume,
+};
 
 /// arcdps team of the local player; `-1` until arcdps reports it.
 static SELF_TEAM: AtomicI32 = AtomicI32::new(-1);
@@ -30,6 +33,15 @@ pub fn subscribe() {
     SELF_JOIN
         .subscribe(event_consume!(<nexus::event::arc::AgentUpdate> on_self_join))
         .revert_on_unload();
+    replay();
+}
+
+/// Asks Nexus to repeat the last [`SELF_JOIN`], so the account is known even when the addon
+/// loaded with the map already running (the event had fired before we subscribed). Without this
+/// the account stays unknown until the next map and a character with no saved team is asked again
+/// (report of 2026-12-06). The sibling addons do the same at load.
+pub fn replay() {
+    REPLAY_SELF_JOIN.raise(&());
 }
 
 fn on_self_join(payload: Option<&nexus::event::arc::AgentUpdate>) {
@@ -44,6 +56,8 @@ fn on_self_join(payload: Option<&nexus::event::arc::AgentUpdate>) {
         let mut slot = ACCOUNT.lock().unwrap_or_else(|error| error.into_inner());
         if slot.as_deref() != Some(account) {
             *slot = Some(account.to_owned());
+            // Sin el nombre, que se pega en los informes: solo importa si la cuenta ya se conoce.
+            log::info!("arcdps: cuenta recibida (equipo por cuenta disponible)");
         }
     }
 }
