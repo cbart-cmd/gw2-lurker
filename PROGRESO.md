@@ -20,8 +20,10 @@ hizo, cómo se verificó y qué quedó pendiente.
   aunque hubiera equipos guardados de EU. Ahora usa la región de los equipos guardados solo si
   **todos** coinciden; con equipos de varias regiones (dos cuentas) no se adivina (`Roster::teams`).
 - Tests `rf03a_*` en `team_picker`, `team`, `select` y spec 01/06 (M-05g/M-05h).
-  `validate.ps1`: 417 tests en verde.
-- Sin publicar: falta subir versión y release si el jugador lo quiere.
+  `validate.ps1 -Release`: 417 tests en verde, DLL de 2 145 280 bytes.
+- Publicado 0.26.26: código `261bf57`; release `gw2-lurker-v0.26.26`, distribución `dea7996`.
+  Descarga real verificada: 2 145 280 bytes, `MZ`, MD5
+  `dcabd6e7874695f53a3a6182a0ebeaf8` coincidente.
 
 ## HECHO – 2026-12-07 · serde_json al día por los avisos del CI
 

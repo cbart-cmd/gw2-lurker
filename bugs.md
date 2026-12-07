@@ -22,14 +22,14 @@ Estado: `[ ]` pendiente · `[x]` arreglado según el addon (a falta de que el ju
 ## [x] Sin arcdps sale el selector con Norteamérica aunque la cuenta sea de Europa (2026-12-07)
 - Entrando con «Aksho», de una cuenta europea, salió el popup «Elige tu equipo» con Región
   Norteamérica y sin equipo. Se esperaba que supiera el equipo o, al menos, la región.
-- **Hecho (sin publicar):** sin arcdps no hay nombre de cuenta y, la primera vez de un personaje,
+- **Hecho (0.26.26):** sin arcdps no hay nombre de cuenta y, la primera vez de un personaje,
   no hay nada guardado que resolver (arcdps está apagado y `last_team`/`accounts_by_character`
   aún vacíos). Ahora el selector pregunta a cuál de las cuentas guardadas pertenece el personaje
   y lo recuerda para siempre (`team::bind_account_in`, `Roster::entries`), usando el equipo de
   esa cuenta. Además ya no preselecciona Norteamérica por ser la primera de la lista: usa la
   región de los equipos guardados si todos coinciden y no adivina si hay de varias
   (`Roster::teams`).
-- **Pendiente:** confirmarlo en el juego y publicarlo.
+- **Pendiente:** confirmarlo en el juego.
 
 ## [x] Sin arcdps se vuelve a pedir equipo y sale Norteamérica (2026-12-07)
 - Jugando sin arcdps, cada entrada en MvM pide elegir equipo y la región sale Norteamérica aunque

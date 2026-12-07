@@ -10,6 +10,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
   región si hay cuentas en ambas.
 - Sin arcdps, el selector pregunta a qué cuenta guardada pertenece el personaje y lo recuerda
   para siempre: a partir de ahí usa el equipo de esa cuenta sin volver a preguntar.
+### Técnico
+- DLL release: 2 145 280 bytes; MD5 `dcabd6e7874695f53a3a6182a0ebeaf8`.
 
 ## [0.26.25] - 2026-12-07
 ### Técnico
