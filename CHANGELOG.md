@@ -2,6 +2,8 @@
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.26.25] - 2026-12-07
 ### Técnico
 - `serde_json` 1.0.154 → 1.0.157 (RUSTSEC-2026-0649 y RUSTSEC-2026-0650).
 
