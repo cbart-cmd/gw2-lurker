@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>gw2-lurker · Mockup del selector de equipo</title>
+<style>
+  /* Mockup de validación: el addon real es imgui. Las «ventanas» imitan el tema propio. */
+  :root {
+    --page: #0b0d10; --ink: #d9dee6; --muted: #8b939e; --rule: #232831;
+    --win: rgba(15,18,23,.94); --frame: #1a1f26; --btn: #242b38; --border: rgba(61,69,82,.6);
+    --text: #e6ebf2; --dim: #8c949e; --accent: #6bb8ff; --warn: #ffbf4d; --bad: #ff6b5e;
+    --red: #ff7a6b; --green: #94f094; --blue: #80bdff; --gold: #ffdb66;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: #2b4a6e; color: #fff; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 48px 32px 96px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -.01em; }
+  h2 { font-size: 21px; margin: 56px 0 6px; letter-spacing: -.005em; }
+  .lede { max-width: 70ch; color: var(--muted); margin: 0; }
+  .why { max-width: 72ch; color: var(--muted); margin: 0 0 22px; }
+  .why b { color: var(--ink); font-weight: 600; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .col > .tag { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+                margin-bottom: 8px; }
+  .col.new > .tag { color: var(--accent); }
+  .notes { margin: 18px 0 0; padding: 0 0 0 18px; color: var(--muted); max-width: 75ch; }
+  .notes li { margin: 4px 0; }
+  .notes code { color: var(--ink); font: 13px Consolas, monospace; }
+
+  /* imitación de ventana imgui */
+  .win { background: var(--win); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+         font: 13px/1.45 "Segoe UI", Tahoma, sans-serif; padding: 6px 8px 8px; position: relative; }
+  .title { display: flex; justify-content: space-between; color: var(--text); padding-bottom: 4px;
+           border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+  .x { background: var(--btn); border-radius: 3px; width: 18px; text-align: center; color: var(--dim); }
+  .dim { color: var(--dim); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .r { color: var(--red); } .g { color: var(--green); } .b { color: var(--blue); } .gold { color: var(--gold); }
+  .btn { display: inline-block; background: var(--btn); border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+  .btn.primary { background: #2a4b73; }
+  .combo { display: inline-block; background: var(--frame); border-radius: 4px; padding: 1px 22px 1px 6px;
+           position: relative; min-width: 90px; }
+  .combo::after { content: "v"; position: absolute; right: 6px; color: var(--dim); }
+  .sep { border-top: 1px solid var(--border); margin: 6px 0; }
+  .summary { background: var(--frame); border-radius: 4px; padding: 5px 7px; margin-top: 6px; }
+
+  /* propuesta interactiva */
+  .modes { display: flex; gap: 6px; margin-bottom: 10px; }
+  .modes button { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--border);
+                  border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  .modes button.on { color: var(--text); background: #20262f; }
+  .proposal { width: 430px; }
+  .field { display: flex; gap: 8px; align-items: baseline; margin: 4px 0; }
+  .lbl { width: 54px; color: var(--dim); flex: none; }
+  .seg { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+  .seg span { background: var(--frame); border-radius: 4px; padding: 0 8px; color: var(--dim); cursor: pointer; }
+  .seg span.on { background: #2f3a4c; color: var(--text); }
+  .accounts { background: #171c23; border: 1px solid var(--border); border-radius: 5px; padding: 6px 7px; margin: 4px 0 8px; }
+  .accounts .q { color: var(--warn); margin-bottom: 4px; }
+  .acc { display: flex; gap: 8px; align-items: baseline; padding: 2px 5px; border-radius: 4px; cursor: pointer; }
+  .acc:hover { background: #20262f; }
+  .acc .who { font: 12px Consolas, monospace; color: var(--text); }
+  .acc .wid { margin-left: auto; color: var(--dim); font-size: 12px; }
+  .list { max-height: 232px; overflow: auto; border: 1px solid var(--border); border-radius: 4px;
+          background: #12161c; padding: 3px; margin-top: 3px; }
+  .group { color: var(--dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em;
+           padding: 5px 6px 2px; }
+  .team { display: flex; gap: 8px; align-items: baseline; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
+  .team:hover { background: #20262f; }
+  .team.on { background: #2f3a4c; }
+  .team .wid { margin-left: auto; color: var(--dim); font-size: 12px; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.red { background: var(--red); } .dot.green { background: var(--green); } .dot.blue { background: var(--blue); }
+  .check { color: var(--accent); }
+  .empty { color: var(--dim); padding: 8px 6px; }
+  .foot { display: flex; gap: 6px; margin-top: 8px; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 5px; }
+  footer { margin-top: 80px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--rule); padding-top: 16px; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } .proposal { width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Selector de equipo · mockup</h1>
+  <p class="lede">El selector actual son tres desplegables encadenados (región → color → equipo) dentro de una
+    ventana que se abre sola. Con dos cuentas en regiones distintas y sin arcdps no hay forma de saber
+    cuál es el personaje. La propuesta pide la cuenta una vez, enseña todos los equipos de la región de
+    un vistazo y deja un solo botón para confirmar.</p>
+
+  <div class="pair" style="margin-top:26px">
+    <div class="col">
+      <div class="tag">Hoy · team_picker.rs</div>
+      <div class="win" style="width:430px">
+        <div class="title"><span>Elige tu equipo</span><span class="x">x</span></div>
+        <div class="warn">Elige tu equipo para ver lo que pasa en tu emparejamiento.</div>
+        <div><span class="dim">Región</span> <span class="combo">Norteamérica</span></div>
+        <div><span class="dim">Color</span> <span class="combo">Color</span></div>
+        <div><span class="dim">Equipo</span> <span class="combo" style="min-width:220px">Sin equipo configurado todavía</span></div>
+        <div class="dim" style="margin-top:8px">La lista de equipos llega con el primer sondeo…</div>
+      </div>
+      <ul class="notes">
+        <li>Tres pasos para decir algo que el jugador ya sabe, y la región por defecto es la primera de la lista: Norteamérica.</li>
+        <li>El desplegable de equipo puede tener 15 entradas sin agrupar ni enseñar el color.</li>
+        <li>Con dos cuentas no pregunta cuál es: el personaje no basta y la entrada guardada vive bajo la cuenta.</li>
+      </ul>
+    </div>
+
+    <div class="col new">
+      <div class="tag">Propuesta · interactiva</div>
+      <div class="modes">
+        <button id="mode-noarc" class="on" onclick="setMode('noarc')">Sin arcdps</button>
+        <button id="mode-arc" onclick="setMode('arc')">arcdps conoce el equipo</button>
+      </div>
+
+      <div class="win proposal" id="window">
+        <div class="title"><span id="win-title">Elige tu equipo</span><span class="x">x</span></div>
+        <div id="body"></div>
+      </div>
+
+      <ul class="notes">
+        <li>La cuenta se pregunta <b>una vez por personaje</b> y se guarda: después ya se resuelve su equipo.</li>
+        <li>Región y color son botones, no desplegables; la lista enseña los tres colores agrupados por emparejamiento.</li>
+        <li>Nada se guarda hasta pulsar el botón: la x y «Ahora no» no cambian nada.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>gw2-lurker · mockup del selector de equipo, 2026-12-07 · Solo HTML/CSS/JS, sin dependencias.</footer>
+</main>
+
+<script>
+  // Datos de ejemplo, con ids y colores como los de la API real.
+  const TEAMS = [
+    // Europa (2-x)
+    { id: 12003, match: '2-1', colour: 'red',   name: 'Fortaleza del Dragón', worlds: ['Lutgardis', 'Vabbi'] },
+    { id: 12010, match: '2-1', colour: 'green', name: 'Arborstone',           worlds: ['Dzagonur'] },
+    { id: 12009, match: '2-1', colour: 'blue',  name: 'Vale Guardian',        worlds: ['Piken Square'] },
+    { id: 12015, match: '2-2', colour: 'red',   name: 'Torre de la Perdición', worlds: ['Augury Rock'] },
+    { id: 12016, match: '2-2', colour: 'green', name: 'Bastión de la Luna',    worlds: ['Ruins of Surmia'] },
+    { id: 12014, match: '2-2', colour: 'blue',  name: 'Pajar de la Gran Casa', worlds: ['Lutgardis', 'Vabbi'] },
+    { id: 12001, match: '2-3', colour: 'red',   name: 'Cumbre de Cristal',     worlds: ['Gandara'] },
+    { id: 12002, match: '2-3', colour: 'green', name: 'Santuario de Obsidiana',worlds: ['Drakkar Lake'] },
+    { id: 12004, match: '2-3', colour: 'blue',  name: 'Puerto Espejo',         worlds: ['Miller\'s Sound'] },
+    // Norteamérica (1-x)
+    { id: 11001, match: '1-1', colour: 'red',   name: 'Cañón Ámbar',           worlds: ['Blackgate'] },
+    { id: 11009, match: '1-1', colour: 'green', name: 'Llanura de los Cuervos',worlds: ['Henge of Denravi'] },
+    { id: 11011, match: '1-1', colour: 'blue',  name: 'Bosque de Nieve',       worlds: ['Jade Quarry'] },
+    { id: 11002, match: '1-2', colour: 'red',   name: 'Cráter del Dragón',     worlds: ['Maguum'] },
+    { id: 11005, match: '1-2', colour: 'green', name: 'Oasis de Cristal',      worlds: ['Sea of Sorrows'] },
+    { id: 11007, match: '1-2', colour: 'blue',  name: 'Cima del Trueno',       worlds: ['Sorrow\'s Furnace'] },
+    { id: 11003, match: '1-3', colour: 'red',   name: 'Desfiladero del Hierro',worlds: ['Tarnished Coast'] },
+    { id: 11010, match: '1-3', colour: 'green', name: 'Valle Sombrío',         worlds: ['Sanctum of Rall'] },
+    { id: 11012, match: '1-3', colour: 'blue',  name: 'Ciudadela de los Sabios',worlds: ['Yak\'s Bend'] },
+  ];
+
+  // Lo que dejó arcdps en settings.json: cuenta → equipo.
+  const ACCOUNTS = [
+    { account: ':Jhen.5621',            team: 11009 },
+    { account: ':Lord Rematador.3056',  team: 12014 },
+  ];
+
+  const COLOURS = { red: 'Rojo', green: 'Verde', blue: 'Azul' };
+  const COLOUR_CLASS = { red: 'r', green: 'g', blue: 'b' };
+
+  const state = { mode: 'noarc', region: null, team: null, account: null };
+
+  const byId = (id) => TEAMS.find((team) => team.id === id);
+  const regionOf = (id) => (id >= 12000 ? 'eu' : 'na');
+  const regionName = (region) => (region === 'eu' ? 'Europa' : 'Norteamérica');
+  const regionOfMatch = (match) => (match.startsWith('2-') ? 'eu' : 'na');
+
+  function setMode(mode) {
+    state.mode = mode;
+    document.getElementById('mode-noarc').classList.toggle('on', mode === 'noarc');
+    document.getElementById('mode-arc').classList.toggle('on', mode === 'arc');
+    render();
+  }
+
+  function chooseAccount(account) {
+    const found = ACCOUNTS.find((entry) => entry.account === account);
+    state.account = account;
+    if (found) {
+      state.region = regionOf(found.team);
+      state.team = found.team;
+    }
+    render();
+  }
+
+  function chooseRegion(region) {
+    state.region = region;
+    if (state.team && regionOf(state.team) !== region) state.team = null;
+    render();
+  }
+
+  function chooseTeam(id) {
+    state.team = id;
+    state.region = regionOf(id);
+    render();
+  }
+
+  function teamRow(team) {
+    const on = state.team === team.id ? ' on' : '';
+    const check = state.team === team.id ? '<span class="check">✓</span>' : '<span></span>';
+    return `
+      <div class="team${on}" onclick="chooseTeam(${team.id})">
+        <span class="dot ${team.colour}"></span>
+        <span class="${COLOUR_CLASS[team.colour]}">${COLOURS[team.colour]}</span>
+        <span>${team.name}</span>
+        ${check}
+        <span class="wid">${team.worlds.join(', ')}</span>
+      </div>`;
+  }
+
+  function teamList() {
+    if (!state.region) return '<div class="empty">Elige una región para ver sus equipos.</div>';
+    const groups = [...new Set(TEAMS.filter((t) => regionOfMatch(t.match) === state.region).map((t) => t.match))];
+    return groups.map((match) => `
+      <div class="group">Emparejamiento ${match}</div>
+      ${TEAMS.filter((t) => t.match === match).map(teamRow).join('')}
+    `).join('');
+  }
+
+  function summary() {
+    if (!state.team) return '';
+    const team = byId(state.team);
+    const rivals = TEAMS.filter((other) => other.match === team.match && other.id !== team.id);
+    const rivalText = rivals.map((rival) =>
+      `<span class="${COLOUR_CLASS[rival.colour]}">${rival.name}</span>`).join(' · ');
+    return `
+      <div class="summary">
+        <div><span class="dim">Tu equipo:</span>
+          <b class="${COLOUR_CLASS[team.colour]}">${COLOURS[team.colour]} · ${team.name}</b>
+          <span class="dim">(${regionName(regionOf(team.id))})</span></div>
+        <div class="dim" style="font-size:12px">Contra ${rivalText}</div>
+      </div>`;
+  }
+
+  function noArc() {
+    const accounts = ACCOUNTS.map(({ account, team }) => {
+      const found = byId(team);
+      return `
+        <div class="acc" onclick="chooseAccount('${account}')">
+          <span class="who">${account}</span>
+          <span class="dot ${found.colour}"></span>
+          <span class="dim">${COLOURS[found.colour]} · ${found.name}</span>
+          <span class="wid">${regionName(regionOf(team))}</span>
+        </div>`;
+    }).join('');
+    const regions = ['eu', 'na'].map((region) =>
+      `<span class="${state.region === region ? 'on' : ''}" onclick="chooseRegion('${region}')">${regionName(region)}</span>`
+    ).join('');
+    return `
+      <div class="accounts">
+        <div class="q">¿Con qué cuenta juegas? Se recordará para este personaje.</div>
+        ${accounts}
+      </div>
+      <div class="field"><span class="lbl">Región</span><span class="seg">${regions}</span></div>
+      <div class="dim" style="margin-top:6px">Equipos de esta semana</div>
+      <div class="list">${teamList()}</div>
+      ${summary()}
+      <div class="foot"><span class="btn primary">Guardar equipo</span><span class="btn">Ahora no</span></div>
+      <div class="hint">La cuenta elegida se guarda para siempre: la próxima vez ya no se pregunta.</div>`;
+  }
+
+  function withArc() {
+    const team = byId(12014);
+    const rivals = TEAMS.filter((other) => other.match === team.match && other.id !== team.id);
+    const rivalText = rivals.map((rival) =>
+      `<span class="${COLOUR_CLASS[rival.colour]}">${COLOURS[rival.colour]} · ${rival.name}</span>`).join(' y ');
+    return `
+      <div style="padding:4px 0">
+        Esta semana juegas con <b class="b">Azul · ${team.name}</b>
+        <div class="dim">contra ${rivalText} (Europa)</div>
+      </div>
+      <div class="foot">
+        <span class="btn primary">Usar este equipo</span>
+        <span class="btn" onclick="setMode('noarc')">Elegir otro…</span>
+      </div>
+      <div class="hint">Lo sabe por arcdps. Puedes cambiarlo cuando quieras en Ajustes.</div>`;
+  }
+
+  function render() {
+    document.getElementById('win-title').textContent =
+      state.mode === 'arc' ? 'Nuevo emparejamiento' : 'Elige tu equipo';
+    document.getElementById('body').innerHTML = state.mode === 'arc' ? withArc() : noArc();
+  }
+
+  render();
+</script>
+</body>
+</html>
