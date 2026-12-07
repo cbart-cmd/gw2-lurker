@@ -4,6 +4,15 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-07 · serde_json al día por los avisos del CI
+
+- El CI de 0.26.24 falló en `deny · audit`: RUSTSEC-2026-0649 y RUSTSEC-2026-0650 afectan a
+  `serde_json 1.0.154` (deserializar `RawValue` desde `Map` y desbordar la pila con entrada no
+  confiable). `cargo update -p serde_json` lo deja en 1.0.157, la versión con el arreglo.
+- `cargo deny check` en verde (solo los avisos ya conocidos) y `validate.ps1 -Release` en verde:
+  413 tests, DLL de 2 139 648 bytes.
+- Pendiente: publicar 0.26.25 si se quiere que la DLL distribuida lleve el serde_json corregido.
+
 ## HECHO – 2026-12-07 · Fallback de equipo cuando no está arcdps (por cuenta)
 
 - Petición del jugador: sin arcdps no se conoce la cuenta, `team::resolve` no encuentra la
