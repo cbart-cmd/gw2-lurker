@@ -18,16 +18,16 @@ fn rf03a_narrowing_starts_at_the_saved_team() {
         candidate(12015, "2-2", TeamColor::Red),
         candidate(11001, "1-1", TeamColor::Green),
     ];
-    let start = initial_narrowing(Narrowing::default(), &list, Some(12015));
+    let start = initial_narrowing(Narrowing::default(), &list, Some(12015), &[]);
     assert_eq!(start.region, Some(Region::Eu));
     assert_eq!(start.colour, Some(TeamColor::Red));
 
-    let fallback = initial_narrowing(Narrowing::default(), &list, None);
+    let fallback = initial_narrowing(Narrowing::default(), &list, None, &[]);
     assert_eq!(fallback.region, Some(Region::Eu), "la región del primero");
     assert_eq!(fallback.colour, None, "sin equipo no se adivina el color");
 
     assert_eq!(
-        initial_narrowing(Narrowing::default(), &[], None),
+        initial_narrowing(Narrowing::default(), &[], None, &[]),
         Narrowing::default()
     );
 }
@@ -37,15 +37,15 @@ fn rf03a_a_saved_team_that_no_longer_plays_still_narrows_to_its_region() {
     // Sin esto, un equipo de EU que ya no juega caía en la primera región de la lista (NA),
     // que es justo lo que el jugador veía al entrar sin arcdps.
     let list = vec![candidate(11001, "1-1", TeamColor::Green)];
-    let start = initial_narrowing(Narrowing::default(), &list, Some(12015));
+    let start = initial_narrowing(Narrowing::default(), &list, Some(12015), &[]);
     assert_eq!(start.region, Some(Region::Eu));
     assert_eq!(start.colour, None, "sin datos vivos no se adivina el color");
 
-    let start = initial_narrowing(Narrowing::default(), &list, Some(11002));
+    let start = initial_narrowing(Narrowing::default(), &list, Some(11002), &[]);
     assert_eq!(start.region, Some(Region::Na));
 
     assert_eq!(
-        initial_narrowing(Narrowing::default(), &list, Some(9999)),
+        initial_narrowing(Narrowing::default(), &list, Some(9999), &[]),
         Narrowing {
             region: Some(Region::Na),
             colour: None
@@ -55,11 +55,35 @@ fn rf03a_a_saved_team_that_no_longer_plays_still_narrows_to_its_region() {
 }
 
 #[test]
+fn rf03a_saved_teams_decide_the_region_but_two_regions_do_not_guess() {
+    // Informe del jugador (2026-12-07): con dos cuentas, una EU y otra NA, el selector abría
+    // en Norteamérica solo porque su matchup va primero. Si todo lo guardado es de una región,
+    // se usa esa; si hay de varias, no se preselecciona.
+    let na_only = vec![candidate(11001, "1-1", TeamColor::Green)];
+
+    assert_eq!(
+        initial_narrowing(Narrowing::default(), &na_only, None, &[12004, 12007]).region,
+        Some(Region::Eu),
+        "los equipos guardados de EU mandan aunque la lista viva empiece por NA"
+    );
+    assert_eq!(
+        initial_narrowing(Narrowing::default(), &na_only, None, &[11009, 12004]),
+        Narrowing::default(),
+        "con equipos en las dos regiones no se adivina"
+    );
+    assert_eq!(
+        initial_narrowing(Narrowing::default(), &na_only, None, &[]).region,
+        Some(Region::Na),
+        "sin equipos guardados se mantiene el arranque de siempre"
+    );
+}
+
+#[test]
 fn rf03a_both_regions_are_always_offered() {
     // Regression of the 2026-10-31 bug: with no live teams the drop-down was empty.
     // `draw_region` now offers EU and NA unconditionally, so the control always works;
     // what this pins is that no data does not fabricate a preselection either.
-    let start = initial_narrowing(Narrowing::default(), &[], None);
+    let start = initial_narrowing(Narrowing::default(), &[], None, &[]);
     assert_eq!(start.region, None, "sin datos no se preselecciona región");
     assert_eq!(start.colour, None);
 }
@@ -77,7 +101,7 @@ fn rf03a_narrowing_is_remembered_between_frames() {
         colour: Some(TeamColor::Green),
     };
     let list = vec![candidate(12014, "2-2", TeamColor::Blue)];
-    let start = initial_narrowing(remembered, &list, Some(12014));
+    let start = initial_narrowing(remembered, &list, Some(12014), &[]);
     assert_eq!(
         start,
         Narrowing {

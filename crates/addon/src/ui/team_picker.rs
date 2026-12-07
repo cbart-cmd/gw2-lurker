@@ -252,7 +252,13 @@ pub fn draw(ui: &Ui, gate: Gate) {
     let language = i18n::effective().code();
     let selected = crate::team::selected_in(&config);
     let mut picked = selected;
-    let mut narrowing = initial_narrowing(state.narrowing, &candidates, selected);
+    let saved: Vec<u32> = {
+        let mut teams: Vec<u32> = config.roster.teams().collect();
+        teams.sort_unstable();
+        teams.dedup();
+        teams
+    };
+    let mut narrowing = initial_narrowing(state.narrowing, &candidates, selected, &saved);
     let mut still_open = true;
     let mut confirmed = false;
     let [width, height] = ui.io().display_size;
@@ -347,12 +353,17 @@ fn team_change(before: Option<u32>, now: Option<u32>) -> Option<TeamChange> {
     }
 }
 
-/// Where the narrowing starts: the saved team's own region and colour when we know them, and
-/// otherwise the region of the first candidate, so the picker is never a blank wall.
+/// Where the narrowing starts: the saved team's own region and colour when we know them, the
+/// region of the saved teams when they all share one, and otherwise the first candidate.
+///
+/// With teams saved in both regions (a player with an EU and an NA account) nothing is guessed:
+/// preselecting North America just because its matchup sorts first is what made an EU player
+/// report the picker as "the America popup" (2026-12-07).
 fn initial_narrowing(
     remembered: Narrowing,
     candidates: &[Candidate],
     selected: Option<u32>,
+    saved: &[u32],
 ) -> Narrowing {
     if remembered.region.is_some() || remembered.colour.is_some() {
         return remembered;
@@ -378,10 +389,27 @@ fn initial_narrowing(
         }
     }
 
+    if let Some(region) = unanimous_region(saved) {
+        return Narrowing {
+            region: Some(region),
+            colour: None,
+        };
+    }
+    if !saved.is_empty() {
+        return Narrowing::default();
+    }
+
     Narrowing {
         region: candidates.first().and_then(Candidate::region),
         colour: None,
     }
+}
+
+/// Region every saved team belongs to, when they all belong to the same one.
+fn unanimous_region(teams: &[u32]) -> Option<Region> {
+    let mut regions = teams.iter().filter_map(|team| region_of_team(*team));
+    let first = regions.next()?;
+    regions.all(|region| region == first).then_some(first)
 }
 
 /// Region a team id belongs to: `11xxx` is NA and `12xxx` is EU (verified, glossary).

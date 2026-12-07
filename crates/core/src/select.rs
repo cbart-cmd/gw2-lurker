@@ -116,6 +116,14 @@ impl Roster {
     pub fn is_empty(&self) -> bool {
         self.by_account.is_empty()
     }
+
+    /// Teams remembered, one per key and in key order (the same team may repeat).
+    ///
+    /// The picker uses them to start on the player's own region instead of the first team of
+    /// the list, which is always North America.
+    pub fn teams(&self) -> impl Iterator<Item = u32> + '_ {
+        self.by_account.values().copied()
+    }
 }
 
 /// Decides whether the saved team still makes sense.
@@ -358,6 +366,20 @@ mod tests {
 
         roster.forget("Alt");
         assert_eq!(roster.len(), 1);
+    }
+
+    #[test]
+    fn rf03a_roster_lists_the_saved_teams() {
+        let mut roster = Roster::default();
+        roster.set(":A.1", 12014);
+        roster.set(":B.2", 11011);
+        roster.set("Jhoin", 12014);
+
+        let mut teams: Vec<u32> = roster.teams().collect();
+        teams.sort_unstable();
+        teams.dedup();
+        assert_eq!(teams, vec![11011, 12014], "las dos cuentas, una por región");
+        assert_eq!(Roster::default().teams().count(), 0);
     }
 
     #[test]
