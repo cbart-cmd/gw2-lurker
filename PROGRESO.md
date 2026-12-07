@@ -4,12 +4,20 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
-## EN CURSO – 2026-12-07 · Autoseleccionar la cuenta sin arcdps cuando no hay duda
+## HECHO – 2026-12-07 · Autoseleccionar la cuenta sin arcdps cuando no hay duda
 
 - Petición del jugador: si solo hay una cuenta guardada, o solo una en la región en la que está
   jugando, que se asocie sola al personaje en vez de preguntar.
-- La región solo se usa cuando el juego la dice (equipo detectado o shard que aparece en los
-  mundos de un candidato); si no, no se adivina. Tests `rf03a_*`, spec y release.
+- `auto_account` asocia sin preguntar cuando hay una sola cuenta guardada, o una sola cuyo
+  equipo pertenece a la región en la que está el jugador. `current_region` solo da región con
+  datos del juego: el equipo detectado o el shard de Mumble que aparece en los mundos de un
+  candidato; si no, no se adivina y se pregunta como antes.
+- Tests `rf03a_*` en `team_picker` (una cuenta, una por región, dos en la misma región, shard
+  desconocido), spec 01/06 (M-05i). `validate.ps1 -Release`: 419 tests en verde, DLL de
+  2 146 816 bytes.
+- Publicado 0.26.27: código `985f928`; release `gw2-lurker-v0.26.27`, distribución `d1d3e9b`.
+  Descarga real verificada: 2 146 816 bytes, `MZ`, MD5
+  `5465adae917123a4ac989a200686fbb6` coincidente.
 
 ## HECHO – 2026-12-07 · Mockup del selector de equipo
 
