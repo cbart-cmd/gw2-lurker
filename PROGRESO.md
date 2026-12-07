@@ -10,8 +10,10 @@ hizo, cómo se verificó y qué quedó pendiente.
   `serde_json 1.0.154` (deserializar `RawValue` desde `Map` y desbordar la pila con entrada no
   confiable). `cargo update -p serde_json` lo deja en 1.0.157, la versión con el arreglo.
 - `cargo deny check` en verde (solo los avisos ya conocidos) y `validate.ps1 -Release` en verde:
-  413 tests, DLL de 2 139 648 bytes.
-- Pendiente: publicar 0.26.25 si se quiere que la DLL distribuida lleve el serde_json corregido.
+  413 tests, DLL de 2 140 672 bytes.
+- Publicado 0.26.25: código `a738a77`; release `gw2-lurker-v0.26.25`, distribución `abd3cea`.
+  Descarga real verificada: 2 140 672 bytes, `MZ`, MD5
+  `44eb8aeb155e89db4abc65b7f0ba30e2` coincidente.
 
 ## HECHO – 2026-12-07 · Fallback de equipo cuando no está arcdps (por cuenta)
 

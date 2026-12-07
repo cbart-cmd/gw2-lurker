@@ -6,6 +6,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 ## [0.26.25] - 2026-12-07
 ### Técnico
 - `serde_json` 1.0.154 → 1.0.157 (RUSTSEC-2026-0649 y RUSTSEC-2026-0650).
+- DLL release: 2 140 672 bytes; MD5 `44eb8aeb155e89db4abc65b7f0ba30e2`.
 
 ## [0.26.24] - 2026-12-07
 ### Corregido
