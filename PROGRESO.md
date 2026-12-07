@@ -4,6 +4,25 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## EN CURSO – 2026-12-07 · Autoseleccionar la cuenta sin arcdps cuando no hay duda
+
+- Petición del jugador: si solo hay una cuenta guardada, o solo una en la región en la que está
+  jugando, que se asocie sola al personaje en vez de preguntar.
+- La región solo se usa cuando el juego la dice (equipo detectado o shard que aparece en los
+  mundos de un candidato); si no, no se adivina. Tests `rf03a_*`, spec y release.
+
+## HECHO – 2026-12-07 · Mockup del selector de equipo
+
+- Petición del jugador: «el selector es malísimo». Mockup interactivo en
+  `docs/bocetos/ux/selector-equipo.html` (HTML/CSS/JS, sin dependencias): comparación con el
+  actual, pregunta de cuenta una vez por personaje, región como botones, lista de los tres
+  colores agrupada por emparejamiento, resumen con rivales y botón único de guardar; variante
+  «arcdps conoce el equipo» de un clic.
+- La herramienta `impeccable` no está disponible en esta sesión (se usó el 2026-11-02), así que
+  el mockup se hizo a mano. El navegador emparejado está desconectado: no se pudo capturar; el
+  JS pasa `node --check`.
+- Solo boceto: nada implementado en el addon.
+
 ## HECHO – 2026-12-07 · Sin arcdps, el selector pregunta a qué cuenta pertenece el personaje
 
 - Informe del jugador: en 0.26.25, al entrar con «Aksho» (cuenta de Europa) salió el selector

@@ -3,6 +3,12 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.27] - 2026-12-07
+### Cambiado
+- Sin arcdps, la cuenta del personaje se asocia sola cuando no hay duda: si solo hay una
+  guardada, o solo una en la región que el juego indica. Con dos cuentas en la misma región,
+  o sin región conocida, se sigue preguntando.
+
 ## [0.26.26] - 2026-12-07
 ### Corregido
 - El selector de equipo ya no preselecciona Norteamérica a quien juega en Europa: sin equipo

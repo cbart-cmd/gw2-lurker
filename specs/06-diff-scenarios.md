@@ -81,6 +81,7 @@ clanes seguidos en cualquier mapa, y **solo de estructuras reclamables** (RF-19e
 | M-05f | Se olvida el equipo con datos en memoria | `team::forget_in` | Se borran cuenta, personaje y `last_team`: el respaldo sin arcdps no resucita el equipo olvidado (RF-03a) |
 | M-05g | Hay que preguntar equipo y lo guardado es todo de una región | abrir el selector | La región inicial es esa; si hay equipos de dos regiones, ninguna (nunca NA solo por orden) (RF-03a) |
 | M-05h | Sin arcdps, personaje nunca asociado y cuentas guardadas | elegir una cuenta en el selector | Se guarda personaje → cuenta y se usa el equipo de esa cuenta; no se vuelve a preguntar para ese personaje (RF-03a) |
+| M-05i | Sin arcdps, una sola cuenta guardada (o una sola en la región detectada) | entrar en MvM | Se asocia sola, sin popup; con dos cuentas en la misma región o sin región conocida, se pregunta (RF-03a) |
 | M-06 | Id manual distinto del roster | `team::resolve` | Manda el manual |
 | M-07 | Sin equipo en la cuenta actual, incluso con datos anteriores en memoria | abrir cada pestaña del widget | Las de datos muestran el aviso de elegir equipo en Ajustes, sin contenido ni estadísticas de la partida anterior; Ajustes sigue operativo (RF-03a) |
 | M-08 | Equipo elegido para la cuenta actual | abrir las pestañas del widget | Vuelve su contenido normal, también mientras se espera la primera respuesta de la API (RF-03a) |

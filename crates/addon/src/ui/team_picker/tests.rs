@@ -99,6 +99,73 @@ fn rf03a_only_accounts_are_offered_as_accounts() {
 }
 
 #[test]
+fn rf03a_without_arcdps_the_account_is_chosen_when_there_is_no_doubt() {
+    // Petición del jugador (2026-12-07): si solo hay una cuenta guardada, o solo una en la
+    // región en la que juega, no hace falta preguntar.
+    let two = vec![
+        (":Eu.1111".to_owned(), 12014),
+        (":Na.2222".to_owned(), 11011),
+    ];
+    assert_eq!(
+        auto_account(&two, Some(Region::Eu)).as_deref(),
+        Some(":Eu.1111")
+    );
+    assert_eq!(
+        auto_account(&two, Some(Region::Na)).as_deref(),
+        Some(":Na.2222")
+    );
+    assert_eq!(auto_account(&two, None), None, "sin región no se adivina");
+    assert_eq!(
+        auto_account(&[(":Solo.3333".to_owned(), 12004)], None).as_deref(),
+        Some(":Solo.3333"),
+        "la única cuenta guardada es la tuya"
+    );
+
+    let both_eu = vec![(":A.1".to_owned(), 12014), (":B.2".to_owned(), 12015)];
+    assert_eq!(
+        auto_account(&both_eu, Some(Region::Eu)),
+        None,
+        "dos cuentas en la misma región: se pregunta"
+    );
+    assert_eq!(auto_account(&[], Some(Region::Eu)), None);
+}
+
+#[test]
+fn rf03a_the_region_comes_only_from_real_game_data() {
+    let list = vec![
+        Candidate {
+            team_id: 12014,
+            match_id: "2-2".to_owned(),
+            color: TeamColor::Blue,
+            worlds: vec![2014, 2206],
+        },
+        Candidate {
+            team_id: 11001,
+            match_id: "1-1".to_owned(),
+            color: TeamColor::Green,
+            worlds: vec![1014],
+        },
+    ];
+    assert_eq!(
+        current_region(&list, Some(12014), None),
+        Some(Region::Eu),
+        "el equipo detectado manda"
+    );
+    assert_eq!(
+        current_region(&list, None, Some(2206)),
+        Some(Region::Eu),
+        "un shard que aparece en los mundos de un candidato"
+    );
+    assert_eq!(
+        current_region(&list, None, Some(9999)),
+        None,
+        "un shard desconocido no inventa región"
+    );
+    assert_eq!(current_region(&list, None, None), None);
+    assert_eq!(current_region(&[], Some(12014), Some(2206)), None);
+}
+
+#[test]
 fn rf03a_both_regions_are_always_offered() {
     // Regression of the 2026-10-31 bug: with no live teams the drop-down was empty.
     // `draw_region` now offers EU and NA unconditionally, so the control always works;

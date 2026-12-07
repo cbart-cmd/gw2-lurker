@@ -241,15 +241,41 @@ pub fn draw(ui: &Ui, gate: Gate) {
     // Mientras el selector está en pantalla hacen falta los nueve emparejamientos: sin esto la
     // lista de equipos se queda como esté (bug de 2026-10-31, el desplegable salía vacío).
     crate::worker::set_teams_needed(true);
-    let (candidates, worlds) = {
+    let (candidates, worlds, played) = {
         let board = crate::worker::dashboard();
-        (board.candidates.clone(), board.world_names.clone())
+        (
+            board.candidates.clone(),
+            board.world_names.clone(),
+            board.played_team,
+        )
     };
 
     let mut config = crate::runtime();
     crate::team::settle_in(&mut config);
     let table = gw2lurker_core::bundled();
     let language = i18n::effective().code();
+    // Sin arcdps no hay cuenta, pero a veces no hay duda: solo una cuenta guardada, o solo una
+    // en la región que el juego dice. Se asocia sola en vez de preguntar (petición del jugador,
+    // 2026-12-07).
+    let accounts = saved_accounts(&config.roster);
+    let character = crate::ffi::character_name();
+    let unmapped = character
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|character| {
+            !character.is_empty() && !config.accounts_by_character.contains_key(character)
+        });
+    if unmapped {
+        let region = current_region(
+            &candidates,
+            played,
+            crate::ffi::mumble_where().map(|(shard, _)| shard),
+        );
+        if let Some(account) = auto_account(&accounts, region) {
+            crate::team::bind_account_in(&mut config, &account);
+            log::info!("selector de equipo: cuenta asociada sola (única posible)");
+        }
+    }
     let selected = crate::team::selected_in(&config);
     let mut picked = selected;
     let saved: Vec<u32> = {
@@ -258,17 +284,15 @@ pub fn draw(ui: &Ui, gate: Gate) {
         teams.dedup();
         teams
     };
-    // Sin arcdps no hay cuenta: si el personaje no se ha visto nunca con una, se le pregunta
-    // al jugador una vez y se recuerda para siempre (petición del jugador, 2026-12-07).
-    let accounts = saved_accounts(&config.roster);
-    let needs_account = selected.is_none()
-        && !accounts.is_empty()
-        && crate::ffi::character_name()
-            .as_deref()
-            .map(str::trim)
-            .is_some_and(|character| {
-                !character.is_empty() && !config.accounts_by_character.contains_key(character)
-            });
+    // Si el personaje sigue sin cuenta, se le pregunta al jugador una vez y se recuerda para
+    // siempre.
+    let still_unmapped = character
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|character| {
+            !character.is_empty() && !config.accounts_by_character.contains_key(character)
+        });
+    let needs_account = selected.is_none() && !accounts.is_empty() && still_unmapped;
     let mut narrowing = initial_narrowing(state.narrowing, &candidates, selected, &saved);
     let mut still_open = true;
     let mut confirmed = false;
@@ -460,6 +484,46 @@ fn saved_accounts(roster: &gw2lurker_core::Roster) -> Vec<(String, u32)> {
         .filter(|(key, _)| key.starts_with(':'))
         .map(|(key, team)| (key.to_owned(), team))
         .collect()
+}
+
+/// Region the player is in, from what the game says: the detected team or the Mumble shard
+/// found among a candidate's worlds. `None` when neither matches: nothing is guessed.
+fn current_region(
+    candidates: &[Candidate],
+    played: Option<u32>,
+    shard: Option<u32>,
+) -> Option<Region> {
+    played
+        .and_then(|team| {
+            candidates
+                .iter()
+                .find(|candidate| candidate.team_id == team)
+        })
+        .and_then(Candidate::region)
+        .or_else(|| {
+            shard.and_then(|shard| {
+                candidates
+                    .iter()
+                    .find(|candidate| candidate.worlds.contains(&shard))
+                    .and_then(Candidate::region)
+            })
+        })
+}
+
+/// Account to use without asking: the only saved one, or the only one playing in the region
+/// the player is in. `None` when there is more than one possibility.
+fn auto_account(accounts: &[(String, u32)], region: Option<Region>) -> Option<String> {
+    if let [only] = accounts {
+        return Some(only.0.clone());
+    }
+    let region = region?;
+    let mut in_region = accounts
+        .iter()
+        .filter(|(_, team)| region_of_team(*team) == Some(region));
+    match (in_region.next(), in_region.next()) {
+        (Some(only), None) => Some(only.0.clone()),
+        _ => None,
+    }
 }
 
 /// Asks which saved account the current character belongs to and returns the clicked one.
