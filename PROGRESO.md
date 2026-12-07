@@ -23,8 +23,11 @@ hizo, cómo se verificó y qué quedó pendiente.
   recordar/olvidar, promoción), en `ui/status.rs` (texto del aviso) y en `team_picker` (región
   de un equipo que ya no juega). Specs RF-03a y 06 (M-05e/M-05e2/M-05f), CHANGELOG y `bugs.md`.
 - `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (413 pasados, 4
-  ignorados) y DLL de 2 140 672 bytes.
-- No probado dentro del juego (hace falta arrancar GW2 sin arcdps) ni publicado.
+  ignorados) y DLL de 2 141 184 bytes.
+- No probado dentro del juego (hace falta arrancar GW2 sin arcdps).
+- Publicado 0.26.24: código `d74b38f`; release `gw2-lurker-v0.26.24`, distribución `9818f9d`.
+  Descarga real verificada: 2 141 184 bytes, `MZ`, MD5
+  `ac93ec1447f1c0f1c35e31360dcab1ca` coincidente.
 
 ## HECHO – 2026-12-06 · Selector de equipo otra vez al cambiar de personaje
 

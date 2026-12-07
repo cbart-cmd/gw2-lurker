@@ -9,6 +9,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
   cuenta (se recuerda con qué cuenta se vio cada personaje) o, si el personaje es nuevo, el último
   elegido. El widget avisa con región / color / equipo y dónde cambiarlo, en vez de abrir el
   selector con Norteamérica preseleccionada.
+### Técnico
+- DLL release: 2 141 184 bytes; MD5 `ac93ec1447f1c0f1c35e31360dcab1ca`.
 
 ## [0.26.23] - 2026-12-06
 ### Corregido
