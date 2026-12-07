@@ -258,9 +258,21 @@ pub fn draw(ui: &Ui, gate: Gate) {
         teams.dedup();
         teams
     };
+    // Sin arcdps no hay cuenta: si el personaje no se ha visto nunca con una, se le pregunta
+    // al jugador una vez y se recuerda para siempre (petición del jugador, 2026-12-07).
+    let accounts = saved_accounts(&config.roster);
+    let needs_account = selected.is_none()
+        && !accounts.is_empty()
+        && crate::ffi::character_name()
+            .as_deref()
+            .map(str::trim)
+            .is_some_and(|character| {
+                !character.is_empty() && !config.accounts_by_character.contains_key(character)
+            });
     let mut narrowing = initial_narrowing(state.narrowing, &candidates, selected, &saved);
     let mut still_open = true;
     let mut confirmed = false;
+    let mut bound = false;
     let [width, height] = ui.io().display_size;
 
     let _style = super::theme::apply(ui, config.theme);
@@ -283,6 +295,26 @@ pub fn draw(ui: &Ui, gate: Gate) {
                     "The list of teams arrives with the first poll; wait a few seconds.",
                 ));
             }
+            if needs_account {
+                if let Some(account) =
+                    draw_accounts(ui, &accounts, &config, language, &candidates, picked)
+                {
+                    crate::team::bind_account_in(&mut config, &account);
+                    if let Some(team) = config.roster.get(&account) {
+                        picked = Some(team);
+                        if let Some(candidate) = candidates
+                            .iter()
+                            .find(|candidate| candidate.team_id == team)
+                        {
+                            narrowing = Narrowing {
+                                region: candidate.region(),
+                                colour: Some(candidate.color),
+                            };
+                        }
+                    }
+                    bound = true;
+                }
+            }
             draw_region(ui, &mut narrowing, &candidates);
             draw_colour(ui, &mut narrowing);
             draw_team(
@@ -304,7 +336,13 @@ pub fn draw(ui: &Ui, gate: Gate) {
             }
         });
 
-    let change = team_change(selected, picked);
+    // Al asociar la cuenta a mano, el equipo ya está guardado bajo ella: no se copia además al
+    // personaje, que luego taparía los cambios de la cuenta.
+    let change = if bound {
+        None
+    } else {
+        team_change(selected, picked)
+    };
     if let Some(TeamChange::Pick(team)) = change {
         // Elegido ahora: el emparejamiento de este equipo se toma como referencia en la próxima
         // entrada, sin volver a preguntar por él.
@@ -410,6 +448,61 @@ fn unanimous_region(teams: &[u32]) -> Option<Region> {
     let mut regions = teams.iter().filter_map(|team| region_of_team(*team));
     let first = regions.next()?;
     regions.all(|region| region == first).then_some(first)
+}
+
+/// Accounts already saved, with their team, in name order.
+///
+/// arcdps account names carry a leading `:`, so character entries are left out: the question is
+/// which account the character belongs to, not which character.
+fn saved_accounts(roster: &gw2lurker_core::Roster) -> Vec<(String, u32)> {
+    roster
+        .entries()
+        .filter(|(key, _)| key.starts_with(':'))
+        .map(|(key, team)| (key.to_owned(), team))
+        .collect()
+}
+
+/// Asks which saved account the current character belongs to and returns the clicked one.
+///
+/// Only without arcdps: with it the account is known. The caller stores the answer so it is not
+/// asked again for this character (request of the player, 2026-12-07).
+fn draw_accounts(
+    ui: &Ui,
+    accounts: &[(String, u32)],
+    config: &crate::config::Config,
+    language: &str,
+    candidates: &[Candidate],
+    picked: Option<u32>,
+) -> Option<String> {
+    ui.text_disabled(i18n::text(
+        "Which account are you on? It will be remembered for this character.",
+    ));
+    let mut clicked = None;
+    for (account, team) in accounts {
+        let name = crate::team::display_name(config, language, *team);
+        let detail = match candidates
+            .iter()
+            .find(|candidate| candidate.team_id == *team)
+        {
+            Some(candidate) => {
+                let region = candidate.region().map(region_label).unwrap_or("?");
+                format!(
+                    "{region} · {} · {name}",
+                    super::status::colour_label(candidate.color)
+                )
+            }
+            None => name,
+        };
+        let label = format!("{account}  ·  {detail}###account{account}");
+        if Selectable::new(label)
+            .selected(picked == Some(*team))
+            .build(ui)
+        {
+            clicked = Some(account.clone());
+        }
+    }
+    ui.separator();
+    clicked
 }
 
 /// Region a team id belongs to: `11xxx` is NA and `12xxx` is EU (verified, glossary).

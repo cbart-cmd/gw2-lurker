@@ -4,20 +4,23 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
-## HECHO – 2026-12-07 · El selector no preselecciona Norteamérica a quien no se le conoce
+## HECHO – 2026-12-07 · Sin arcdps, el selector pregunta a qué cuenta pertenece el personaje
 
 - Informe del jugador: en 0.26.25, al entrar con «Aksho» (cuenta de Europa) salió el selector
   con Norteamérica y «sin equipo». Diagnóstico con su `settings.json`: arcdps está apagado
   (`addons\arcdps.off`), `last_team` y `accounts_by_character` están vacíos (ninguna sesión con
-  arcdps desde la actualización) y no hay entrada del personaje. Sin identidad no se puede saber
-  la cuenta: el popup es lo esperado la primera vez; al elegir una vez se guarda por personaje y
-  como último equipo.
-- Lo que sí se arregla: sin equipo conocido, `initial_narrowing` caía en la primera región de
-  la lista (NA) aunque hubiera equipos guardados de EU. Ahora se preselecciona la región solo si
-  **todos** los equipos guardados son de la misma; si hay de varias (dos cuentas), no se adivina.
-  `Roster::teams` expone los equipos guardados.
-- Tests `rf03a_*` en `team_picker`, `select` y spec 01/06 (M-05g). `validate.ps1`: 415 tests en
-  verde.
+  arcdps desde la actualización) y no hay entrada del personaje. Sin identidad no se podía saber
+  la cuenta.
+- Petición del jugador: si no hay arcdps, que pregunte a cuál de las cuentas guardadas pertenece
+  el personaje y lo recuerde para siempre. El selector lista ahora las claves de cuenta del
+  roster (las que arcdps dejó con `:`) y, al elegir, `team::bind_account_in` guarda
+  `accounts_by_character[personaje] = cuenta`, fija `last_team` y usa el equipo de esa cuenta.
+  `Roster::entries` expone claves y equipos.
+- Además, sin equipo conocido `initial_narrowing` caía en la primera región de la lista (NA)
+  aunque hubiera equipos guardados de EU. Ahora usa la región de los equipos guardados solo si
+  **todos** coinciden; con equipos de varias regiones (dos cuentas) no se adivina (`Roster::teams`).
+- Tests `rf03a_*` en `team_picker`, `team`, `select` y spec 01/06 (M-05g/M-05h).
+  `validate.ps1`: 417 tests en verde.
 - Sin publicar: falta subir versión y release si el jugador lo quiere.
 
 ## HECHO – 2026-12-07 · serde_json al día por los avisos del CI

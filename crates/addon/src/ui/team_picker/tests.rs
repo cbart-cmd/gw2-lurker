@@ -79,6 +79,26 @@ fn rf03a_saved_teams_decide_the_region_but_two_regions_do_not_guess() {
 }
 
 #[test]
+fn rf03a_only_accounts_are_offered_as_accounts() {
+    // Petición del jugador (2026-12-07): sin arcdps, preguntar a qué cuenta pertenece el
+    // personaje. Solo se ofrecen las claves que son cuentas (arcdps las escribe con `:`).
+    let mut roster = gw2lurker_core::Roster::default();
+    roster.set(":Eu.1111", 12014);
+    roster.set(":Na.2222", 11011);
+    roster.set("Aksho", 12004);
+
+    assert_eq!(
+        saved_accounts(&roster),
+        vec![
+            (":Eu.1111".to_owned(), 12014),
+            (":Na.2222".to_owned(), 11011)
+        ],
+        "las entradas de personaje no se ofrecen como cuentas"
+    );
+    assert!(saved_accounts(&gw2lurker_core::Roster::default()).is_empty());
+}
+
+#[test]
 fn rf03a_both_regions_are_always_offered() {
     // Regression of the 2026-10-31 bug: with no live teams the drop-down was empty.
     // `draw_region` now offers EU and NA unconditionally, so the control always works;

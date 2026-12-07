@@ -68,6 +68,29 @@ fn rf03a_without_arcdps_each_account_keeps_its_own_team() {
 }
 
 #[test]
+fn rf03a_binding_a_character_to_an_account_resolves_its_team() {
+    // Petición del jugador (2026-12-07): sin arcdps, que pregunte a qué cuenta pertenece
+    // el personaje y lo recuerde para siempre.
+    let mut roster = Roster::default();
+    roster.set(":Eu.1111", 12014);
+    roster.set(":Na.2222", 11011);
+    let mut accounts = BTreeMap::new();
+
+    let team = bind_account(&mut accounts, &roster, Some("Aksho"), ":Eu.1111");
+    assert_eq!(team, Some(12014));
+    assert_eq!(
+        last_resort(None, None, Some("Aksho"), &roster, &accounts),
+        Some(12014),
+        "el personaje ya resuelve el equipo de la cuenta elegida"
+    );
+    assert_eq!(
+        last_resort(None, None, Some("Aksho"), &roster, &BTreeMap::new()),
+        None,
+        "sin la asociación no se sabía nada"
+    );
+}
+
+#[test]
 fn rf03a_the_account_behind_each_character_is_remembered_and_bounded() {
     let mut accounts = BTreeMap::new();
     remember_account(&mut accounts, Some(":A.1"), Some("Jhoin"));

@@ -2,10 +2,14 @@
 Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.26.26] - 2026-12-07
 ### Corregido
 - El selector de equipo ya no preselecciona Norteamérica a quien juega en Europa: sin equipo
   para el personaje, arranca en la región de los equipos guardados si todos coinciden, y sin
   región si hay cuentas en ambas.
+- Sin arcdps, el selector pregunta a qué cuenta guardada pertenece el personaje y lo recuerda
+  para siempre: a partir de ahí usa el equipo de esa cuenta sin volver a preguntar.
 
 ## [0.26.25] - 2026-12-07
 ### Técnico

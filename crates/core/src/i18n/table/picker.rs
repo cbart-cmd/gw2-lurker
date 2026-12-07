@@ -76,4 +76,13 @@ pub const TEXT: &[(&str, [&str; COLUMNS])] = &[
             "arcdps wurde nicht erkannt. Team {0} / {1} / {2} wird verwendet; du kannst das Team in den Addon-Einstellungen ändern.",
         ],
     ),
+    (
+        "Which account are you on? It will be remembered for this character.",
+        [
+            "¿Con qué cuenta juegas? Se recordará para este personaje.",
+            "Which account are you on? It will be remembered for this character.",
+            "Sur quel compte jouez-vous ? Il sera retenu pour ce personnage.",
+            "Auf welchem Konto spielst du? Es wird für diesen Charakter gemerkt.",
+        ],
+    ),
 ];

@@ -141,6 +141,35 @@ pub fn remember_in(config: &mut Config, team_id: u32) {
     );
 }
 
+/// Binds the current character to an account the player chose by hand.
+///
+/// Without arcdps there is no account name, so the picker lets the player say which saved
+/// account this character belongs to. The answer is remembered exactly like arcdps would have
+/// remembered it, and the account's team becomes the team in use (request of the player,
+/// 2026-12-07). Takes the already-locked configuration: never call it with a guard alive.
+pub fn bind_account_in(config: &mut Config, account: &str) {
+    let team = bind_account(
+        &mut config.accounts_by_character,
+        &config.roster,
+        crate::ffi::character_name().as_deref(),
+        account,
+    );
+    if let Some(team) = team {
+        config.last_team = Some(team);
+    }
+}
+
+/// The rule behind [`bind_account_in`], pure so it can be tested without Nexus.
+fn bind_account(
+    accounts: &mut std::collections::BTreeMap<String, String>,
+    roster: &Roster,
+    character: Option<&str>,
+    account: &str,
+) -> Option<u32> {
+    remember_account(accounts, Some(account), character);
+    roster.get(account)
+}
+
 /// Forgets the team of the current account.
 pub fn forget_in(config: &mut Config) {
     forget_under(

@@ -124,6 +124,17 @@ impl Roster {
     pub fn teams(&self) -> impl Iterator<Item = u32> + '_ {
         self.by_account.values().copied()
     }
+
+    /// Keys and teams remembered, in key order.
+    ///
+    /// The account names arcdps reported start with `:` (`:Jhoin.1234`), so the picker can tell
+    /// them apart from character entries and offer them as answers to "which account is this
+    /// character on?" when arcdps is not there.
+    pub fn entries(&self) -> impl Iterator<Item = (&str, u32)> + '_ {
+        self.by_account
+            .iter()
+            .map(|(key, team)| (key.as_str(), *team))
+    }
 }
 
 /// Decides whether the saved team still makes sense.
@@ -380,6 +391,11 @@ mod tests {
         teams.dedup();
         assert_eq!(teams, vec![11011, 12014], "las dos cuentas, una por región");
         assert_eq!(Roster::default().teams().count(), 0);
+
+        let entries: Vec<(&str, u32)> = roster.entries().collect();
+        assert_eq!(entries.len(), 3, "una por clave, no una por equipo");
+        assert!(entries.contains(&(":A.1", 12014)));
+        assert!(entries.contains(&("Jhoin", 12014)));
     }
 
     #[test]
