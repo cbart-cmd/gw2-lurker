@@ -13,6 +13,13 @@
 //! ([`settle_in`]), so every character of the account shares it. The per-character map of versions
 //! up to 0.26.5 is still **not migrated** (decision of the player, 2026-11-01).
 //!
+//! Without arcdps at all there is no account to look up, but the character is known and the
+//! account it was last seen with is remembered (`accounts_by_character`), so two accounts keep
+//! their own team; a character nobody has seen falls back to the **last team used**
+//! (`last_team`). The widget says so when one is substituted ([`fallback_in`], request of the
+//! player, 2026-12-07). It is only used while the account is unknown: with arcdps, a new account
+//! still gets its own picker.
+//!
 //! **Every entry point has an `_in` variant that takes the configuration by reference.** The
 //! locking wrappers must never run while the caller already holds the configuration:
 //! `std::sync::Mutex` is not reentrant, and calling `selected()` from inside the settings
@@ -43,12 +50,67 @@ pub fn current_key() -> Option<String> {
 
 /// Team of the current account, reading an already-locked configuration.
 pub fn selected_in(config: &Config) -> Option<u32> {
+    let account = crate::arc_team::self_account();
+    let character = crate::ffi::character_name();
     resolve(
         config.team_id,
         &config.roster,
+        account.as_deref(),
+        character.as_deref(),
+    )
+    .or_else(|| {
+        last_resort(
+            config.last_team,
+            account.as_deref(),
+            character.as_deref(),
+            &config.roster,
+            &config.accounts_by_character,
+        )
+    })
+}
+
+/// The team kept because arcdps is not there, if that is the one in use right now.
+///
+/// `None` when arcdps gave the account, when a saved team was found or when there is nothing
+/// remembered: in those cases nothing is being substituted.
+pub fn fallback_in(config: &Config) -> Option<u32> {
+    let last = last_resort(
+        config.last_team,
         crate::arc_team::self_account().as_deref(),
         crate::ffi::character_name().as_deref(),
-    )
+        &config.roster,
+        &config.accounts_by_character,
+    )?;
+    (selected_in(config) == Some(last)).then_some(last)
+}
+
+/// Characters whose account is remembered at most; the map is bounded on purpose (ADR-015).
+pub const MAX_CHARACTER_ACCOUNTS: usize = 100;
+
+/// Team kept while arcdps has not said which account we are in.
+///
+/// Without arcdps the account is unknown, so the entry saved under it cannot be found (the
+/// character is a different key) and the picker asked again on every entry, with North America
+/// preselected. The character is known, though, and if it was ever seen together with an account
+/// the team of **that** account is used: two accounts in different regions must not borrow each
+/// other's team (the player has one in NA and one in EU). A character nobody has seen falls back
+/// to the last team used. With an account there is an answer to look up: nothing is inherited.
+fn last_resort(
+    last: Option<u32>,
+    account: Option<&str>,
+    character: Option<&str>,
+    roster: &Roster,
+    accounts: &std::collections::BTreeMap<String, String>,
+) -> Option<u32> {
+    if name(account).is_some() {
+        return None;
+    }
+    if let Some(account) = name(character).and_then(|character| accounts.get(character)) {
+        // El personaje ya se vio con una cuenta: manda su equipo, aunque no tenga. Caer al
+        // último global aquí podría enseñar el de la otra cuenta.
+        return roster.get(account);
+    }
+    last.filter(|id| *id != 0)
 }
 
 /// The actual rule, pure so it can be tested without Nexus: the manual override wins, then the
@@ -96,14 +158,63 @@ pub fn forget_in(config: &mut Config) {
 /// already has an entry, a stale character entry is dropped. Only the current character is
 /// touched: entries of other characters or accounts are never attributed to this account.
 pub fn settle_in(config: &mut Config) {
-    promote(
+    let account = crate::arc_team::self_account();
+    let character = crate::ffi::character_name();
+    if let Some(team) = settle_and_resolve(
         &mut config.roster,
-        crate::arc_team::self_account().as_deref(),
-        crate::ffi::character_name().as_deref(),
-    );
+        &mut config.accounts_by_character,
+        account.as_deref(),
+        character.as_deref(),
+        config.team_id,
+    ) {
+        // Lo que de verdad se está usando, para poder seguirlo sin arcdps la próxima vez.
+        config.last_team = Some(team);
+    }
 }
 
-/// The rule behind [`settle_in`], pure so it can be tested without Nexus.
+/// Promotion, the account behind the character, and the team it all leaves in use. Pure so it
+/// can be tested without Nexus.
+fn settle_and_resolve(
+    roster: &mut Roster,
+    accounts: &mut std::collections::BTreeMap<String, String>,
+    account: Option<&str>,
+    character: Option<&str>,
+    manual: Option<u32>,
+) -> Option<u32> {
+    promote(roster, account, character);
+    remember_account(accounts, account, character);
+    resolve(manual, roster, account, character)
+}
+
+/// Remembers which account a character belongs to, so a later session without arcdps can tell
+/// the player's accounts apart, and keeps the map bounded.
+fn remember_account(
+    accounts: &mut std::collections::BTreeMap<String, String>,
+    account: Option<&str>,
+    character: Option<&str>,
+) {
+    let (Some(account), Some(character)) = (name(account), name(character)) else {
+        return;
+    };
+    if account == character {
+        return;
+    }
+    accounts.insert(character.to_owned(), account.to_owned());
+    while accounts.len() > MAX_CHARACTER_ACCOUNTS {
+        // Nunca el personaje que acaba de verse: los demás son los más viejos que haya,
+        // en orden alfabético (basta para que el fichero no crezca sin freno).
+        let Some(stale) = accounts
+            .keys()
+            .find(|key| key.as_str() != character)
+            .cloned()
+        else {
+            break;
+        };
+        accounts.remove(&stale);
+    }
+}
+
+/// The rule behind [`settle_in`]'s promotion, pure so it can be tested without Nexus.
 fn promote(roster: &mut Roster, account: Option<&str>, character: Option<&str>) {
     let Some(account) = name(account) else {
         return;
@@ -135,6 +246,8 @@ fn remember_under(
     team_id: u32,
 ) {
     config.team_id = None;
+    // También se guarda aparte: sin arcdps no se puede saber bajo qué cuenta se eligió.
+    config.last_team = Some(team_id);
     let Some(target) = key(account, character) else {
         return;
     };
@@ -147,6 +260,8 @@ fn remember_under(
 /// The rule behind [`forget_in`]: it clears both keys [`resolve`] may read for this identity.
 fn forget_under(config: &mut Config, account: Option<&str>, character: Option<&str>) {
     config.team_id = None;
+    // Si no, sin arcdps el respaldo devolvería el equipo que se acaba de olvidar.
+    config.last_team = None;
     if let Some(account) = name(account) {
         config.roster.forget(account);
     }
@@ -194,6 +309,152 @@ pub fn display_name(config: &Config, language: &str, team_id: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn rf03a_without_arcdps_the_last_used_team_is_kept() {
+        // Petición del jugador (2026-12-07): sin arcdps no hay cuenta que buscar, la entrada
+        // guardada vive bajo la cuenta y el selector volvía a pedir equipo con NA delante.
+        // Se sigue con el último equipo usado en vez de preguntar.
+        let roster = Roster::default();
+        let accounts = BTreeMap::new();
+        assert_eq!(
+            last_resort(Some(12014), None, None, &roster, &accounts),
+            Some(12014),
+            "sin cuenta se mantiene el último equipo"
+        );
+        assert_eq!(
+            last_resort(Some(12014), Some(":Jhoin.1234"), None, &roster, &accounts),
+            None,
+            "con cuenta manda su entrada: no se hereda el equipo de otra"
+        );
+        assert_eq!(last_resort(None, None, None, &roster, &accounts), None);
+        assert_eq!(
+            last_resort(Some(0), None, None, &roster, &accounts),
+            None,
+            "0 no es un equipo"
+        );
+    }
+
+    #[test]
+    fn rf03a_without_arcdps_each_account_keeps_its_own_team() {
+        // El jugador tiene dos cuentas, una en NA y otra en EU. Sin arcdps no se sabe la
+        // cuenta, pero Mumble sí da el personaje: se usa el equipo de la cuenta con la que
+        // se vio ese personaje, nunca el último global de la otra.
+        let mut roster = Roster::default();
+        roster.set(":Europa.1111", 12014);
+        roster.set(":America.2222", 11011);
+        let mut accounts = BTreeMap::new();
+        accounts.insert("Personaje Eu".to_owned(), ":Europa.1111".to_owned());
+        accounts.insert("Personaje Na".to_owned(), ":America.2222".to_owned());
+
+        assert_eq!(
+            last_resort(None, None, Some("Personaje Eu"), &roster, &accounts),
+            Some(12014)
+        );
+        assert_eq!(
+            last_resort(None, None, Some("Personaje Na"), &roster, &accounts),
+            Some(11011)
+        );
+        assert_eq!(
+            last_resort(Some(12015), None, Some("Personaje Eu"), &roster, &accounts),
+            Some(12014),
+            "el personaje conocido no hereda el último equipo de otra cuenta"
+        );
+        assert_eq!(
+            last_resort(Some(12015), None, Some("Nuevo"), &roster, &accounts),
+            Some(12015),
+            "un personaje que nunca se vio con arcdps usa el último equipo"
+        );
+
+        roster.forget(":Europa.1111");
+        assert_eq!(
+            last_resort(Some(11011), None, Some("Personaje Eu"), &roster, &accounts),
+            None,
+            "mapeado a una cuenta sin equipo: se pregunta, no se presta el de la otra"
+        );
+    }
+
+    #[test]
+    fn rf03a_the_account_behind_each_character_is_remembered_and_bounded() {
+        let mut accounts = BTreeMap::new();
+        remember_account(&mut accounts, Some(":A.1"), Some("Jhoin"));
+        assert_eq!(accounts.get("Jhoin").map(String::as_str), Some(":A.1"));
+
+        // Repetirlo no duplica y lo que no es una identidad completa no entra.
+        remember_account(&mut accounts, Some(":A.1"), Some("Jhoin"));
+        remember_account(&mut accounts, None, Some("Nadie"));
+        remember_account(&mut accounts, Some(":A.1"), Some(":A.1"));
+        assert_eq!(accounts.len(), 1);
+
+        for index in 0..=MAX_CHARACTER_ACCOUNTS {
+            let character = format!("Personaje {index}");
+            remember_account(&mut accounts, Some(":A.1"), Some(character.as_str()));
+        }
+        assert_eq!(
+            accounts.len(),
+            MAX_CHARACTER_ACCOUNTS,
+            "el mapa está acotado"
+        );
+        assert!(
+            accounts.contains_key(&format!("Personaje {MAX_CHARACTER_ACCOUNTS}")),
+            "el personaje que acaba de verse no se tira"
+        );
+    }
+
+    #[test]
+    fn rf03a_picking_remembers_the_last_team_and_forgetting_clears_it() {
+        let mut config = Config::default();
+        remember_under(&mut config, Some(":Jhoin.1234"), Some("Jhoin"), 12014);
+        assert_eq!(
+            config.last_team,
+            Some(12014),
+            "el último equipo queda para cuando arcdps no esté"
+        );
+
+        forget_under(&mut config, Some(":Jhoin.1234"), Some("Jhoin"));
+        assert_eq!(
+            config.last_team, None,
+            "olvidar el equipo no deja que vuelva solo por el respaldo"
+        );
+    }
+
+    #[test]
+    fn rf03a_settling_records_the_team_in_use_as_the_last_one() {
+        let mut roster = Roster::default();
+        let mut accounts = BTreeMap::new();
+        roster.set(":Jhoin.1234", 12014);
+        assert_eq!(
+            settle_and_resolve(
+                &mut roster,
+                &mut accounts,
+                Some(":Jhoin.1234"),
+                Some("Jhoin"),
+                None
+            ),
+            Some(12014)
+        );
+        assert_eq!(
+            accounts.get("Jhoin").map(String::as_str),
+            Some(":Jhoin.1234"),
+            "el personaje queda asociado a su cuenta"
+        );
+
+        let mut roster = Roster::default();
+        let mut accounts = BTreeMap::new();
+        roster.set("Jhoin", 11011);
+        assert_eq!(
+            settle_and_resolve(
+                &mut roster,
+                &mut accounts,
+                Some(":Jhoin.1234"),
+                Some("Jhoin"),
+                None
+            ),
+            Some(11011),
+            "también el equipo promocionado del personaje"
+        );
+    }
 
     #[test]
     fn rf03f_a_translation_belongs_to_one_team() {

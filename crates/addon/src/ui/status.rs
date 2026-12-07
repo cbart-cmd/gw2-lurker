@@ -81,6 +81,13 @@ pub(super) fn draw_health(
         }
         None => ui.text(i18n::text("No team configured yet")),
     }
+    // Sin arcdps no hay cuenta que buscar: se sigue con el último equipo en vez de preguntar,
+    // y se dice cuál es y dónde cambiarlo (petición del jugador, 2026-12-07).
+    if let Some(team) = crate::team::fallback_in(config) {
+        let name = crate::team::display_name(config, language, team);
+        let _tint = ui.push_style_color(nexus::imgui::StyleColor::Text, [1.0, 0.75, 0.3, 1.0]);
+        ui.text_wrapped(fallback_notice(i18n::active(), team, &candidates, &name));
+    }
     // Nada de «1-1»: eso es un código interno del API. Lo que el jugador reconoce es **quién
     // juega** en su partida, con sus colores. El id sigue en el log, que es donde sirve
     // (insistencia del jugador, 2026-10-31: «soy humano, nadie dice 1-1»).
@@ -204,6 +211,38 @@ pub(super) fn draw_health(
     }
 }
 
+/// Aviso de que el equipo en uso es solo el último guardado porque arcdps no está.
+///
+/// Nombra región, color y equipo para que el jugador lo pueda contrastar con el panel del juego
+/// y sepa dónde cambiarlo (petición del jugador, 2026-12-07).
+fn fallback_notice(
+    language: gw2lurker_core::i18n::Language,
+    team: u32,
+    candidates: &[gw2lurker_core::Candidate],
+    name: &str,
+) -> String {
+    use gw2lurker_core::i18n::t;
+    let candidate = candidates
+        .iter()
+        .find(|candidate| candidate.team_id == team);
+    let region = match candidate.and_then(|candidate| region_of(&candidate.match_id)) {
+        Some(gw2lurker_core::model::Region::Eu) => t(language, "Europe"),
+        Some(gw2lurker_core::model::Region::Na) => t(language, "North America"),
+        None => "?",
+    };
+    let colour = match candidate.map(|candidate| candidate.color) {
+        Some(TeamColor::Red) => t(language, "Red"),
+        Some(TeamColor::Green) => t(language, "Green"),
+        Some(TeamColor::Blue) => t(language, "Blue"),
+        None => "?",
+    };
+    gw2lurker_core::i18n::f(
+        language,
+        "No arcdps detected. Using team {0} / {1} / {2}; you can change the team in the addon settings.",
+        &[region, colour, name],
+    )
+}
+
 /// Nombre del color del equipo, el mismo que usa el panel de WvW del juego.
 pub(super) fn colour_label(colour: TeamColor) -> &'static str {
     match colour {
@@ -232,5 +271,41 @@ fn region_of_matchup(match_id: &str) -> &'static str {
         Some(gw2lurker_core::model::Region::Na) => "NA",
         Some(gw2lurker_core::model::Region::Eu) => "EU",
         None => "?",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gw2lurker_core::i18n::Language;
+
+    fn candidate(team_id: u32, match_id: &str, color: TeamColor) -> gw2lurker_core::Candidate {
+        gw2lurker_core::Candidate {
+            team_id,
+            match_id: match_id.to_owned(),
+            color,
+            worlds: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn rf03a_the_fallback_notice_names_region_colour_and_team() {
+        let candidates = vec![candidate(12015, "2-2", TeamColor::Red)];
+        let notice = fallback_notice(Language::Es, 12015, &candidates, "Equipo de prueba");
+        assert!(notice.contains("Europa"), "{notice}");
+        assert!(notice.contains("Rojo"), "{notice}");
+        assert!(notice.contains("Equipo de prueba"), "{notice}");
+        assert!(notice.contains("arcdps"), "{notice}");
+        assert!(notice.contains("ajustes"), "dice dónde cambiarlo: {notice}");
+    }
+
+    #[test]
+    fn rf03a_the_fallback_notice_without_live_data_still_says_the_team() {
+        let notice = fallback_notice(Language::Es, 12015, &[], "Equipo de prueba");
+        assert!(notice.contains("Equipo de prueba"), "{notice}");
+        assert!(
+            notice.contains("?"),
+            "sin datos no se inventa región ni color: {notice}"
+        );
     }
 }

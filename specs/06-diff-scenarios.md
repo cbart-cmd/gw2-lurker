@@ -76,6 +76,9 @@ clanes seguidos en cualquier mapa, y **solo de estructuras reclamables** (RF-19e
 | M-05b | Cuenta conocida y entrada guardada solo por personaje con el formato viejo `by_character` (≤ 0.26.5) | `team::resolve` | No se lee: sin migración del formato viejo, la cuenta elige su equipo una vez (RF-03a) |
 | M-05c | Sin cuenta (arcdps no instalado o aún sin evento), personaje conocido | `team::resolve` | Manda el roster del personaje: es la única clave que hay |
 | M-05d | Pick guardado por personaje antes de que arcdps diera la cuenta | `team::resolve` y `team::settle_in` | Se lee como respaldo del personaje actual y se promociona a la cuenta en cuanto llega; otro personaje no hereda hasta entonces (RF-03a) |
+| M-05e | Sin cuenta (arcdps no instalado) y personaje visto antes junto a una cuenta | `team::selected_in` | Se usa el equipo de **esa** cuenta (`accounts_by_character`), no el último global: dos cuentas no se prestan equipo; si esa cuenta no tiene equipo, se pregunta (RF-03a) |
+| M-05e2 | Sin cuenta y personaje desconocido, con un equipo usado antes | `team::selected_in` | Se sigue con el último equipo usado (`last_team`) en vez de abrir el selector, y el widget avisa; con la cuenta conocida no se hereda (RF-03a) |
+| M-05f | Se olvida el equipo con datos en memoria | `team::forget_in` | Se borran cuenta, personaje y `last_team`: el respaldo sin arcdps no resucita el equipo olvidado (RF-03a) |
 | M-06 | Id manual distinto del roster | `team::resolve` | Manda el manual |
 | M-07 | Sin equipo en la cuenta actual, incluso con datos anteriores en memoria | abrir cada pestaña del widget | Las de datos muestran el aviso de elegir equipo en Ajustes, sin contenido ni estadísticas de la partida anterior; Ajustes sigue operativo (RF-03a) |
 | M-08 | Equipo elegido para la cuenta actual | abrir las pestañas del widget | Vuelve su contenido normal, también mientras se espera la primera respuesta de la API (RF-03a) |

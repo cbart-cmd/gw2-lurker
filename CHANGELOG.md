@@ -3,6 +3,13 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.24] - 2026-12-07
+### Corregido
+- Sin arcdps ya no se vuelve a pedir equipo en cada entrada: se sigue usando el equipo de la
+  cuenta (se recuerda con qué cuenta se vio cada personaje) o, si el personaje es nuevo, el último
+  elegido. El widget avisa con región / color / equipo y dónde cambiarlo, en vez de abrir el
+  selector con Norteamérica preseleccionada.
+
 ## [0.26.23] - 2026-12-06
 ### Corregido
 - El equipo deja de pedirse otra vez al entrar con otro personaje de la misma cuenta cuando arcdps

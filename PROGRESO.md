@@ -4,6 +4,28 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-07 · Fallback de equipo cuando no está arcdps (por cuenta)
+
+- Petición del jugador: sin arcdps no se conoce la cuenta, `team::resolve` no encuentra la
+  entrada guardada (vive bajo la cuenta) y el selector volvía a pedir equipo con Norteamérica
+  preseleccionada por ser la primera región de la lista. El jugador tiene **dos cuentas**, una
+  en NA y otra en EU, así que el respaldo no puede ser un único equipo global.
+- `Config::last_team` guarda el último equipo puesto en uso y `Config::accounts_by_character`
+  recuerda con qué cuenta se vio cada personaje (acotado a `team::MAX_CHARACTER_ACCOUNTS` = 100).
+  Sin cuenta, `team::selected_in` usa primero el equipo de la cuenta de ese personaje y solo si
+  el personaje es desconocido cae a `last_team`: dos cuentas no se prestan equipo. Con arcdps,
+  una cuenta nueva sigue preguntando. `team::fallback_in` dice cuándo se está sustituyendo.
+- `settle_in` actualiza ambos al resolver; `remember_in` apunta el último equipo y `forget_in`
+  lo borra (olvidar no puede resucitarlo). `ui::status` enseña el aviso en ámbar con región /
+  color / equipo y remite a los ajustes; un equipo guardado que ya no juega conserva su región
+  por el prefijo del id (11xxx NA, 12xxx EU), y el selector se abre si procede (RF-03j).
+- Tests `rf03a_*` en `team.rs` (dos cuentas, personaje desconocido, no herencia, acotación,
+  recordar/olvidar, promoción), en `ui/status.rs` (texto del aviso) y en `team_picker` (región
+  de un equipo que ya no juega). Specs RF-03a y 06 (M-05e/M-05e2/M-05f), CHANGELOG y `bugs.md`.
+- `validate.ps1 -Release`: fmt, clippy, LOC, trazabilidad, versión, tests (413 pasados, 4
+  ignorados) y DLL de 2 140 672 bytes.
+- No probado dentro del juego (hace falta arrancar GW2 sin arcdps) ni publicado.
+
 ## HECHO – 2026-12-06 · Selector de equipo otra vez al cambiar de personaje
 
 - Reabierto el fallo de 2026-12-05: con otro personaje de la misma cuenta el selector volvía a

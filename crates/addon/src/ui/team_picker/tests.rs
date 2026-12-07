@@ -33,6 +33,28 @@ fn rf03a_narrowing_starts_at_the_saved_team() {
 }
 
 #[test]
+fn rf03a_a_saved_team_that_no_longer_plays_still_narrows_to_its_region() {
+    // Sin esto, un equipo de EU que ya no juega caía en la primera región de la lista (NA),
+    // que es justo lo que el jugador veía al entrar sin arcdps.
+    let list = vec![candidate(11001, "1-1", TeamColor::Green)];
+    let start = initial_narrowing(Narrowing::default(), &list, Some(12015));
+    assert_eq!(start.region, Some(Region::Eu));
+    assert_eq!(start.colour, None, "sin datos vivos no se adivina el color");
+
+    let start = initial_narrowing(Narrowing::default(), &list, Some(11002));
+    assert_eq!(start.region, Some(Region::Na));
+
+    assert_eq!(
+        initial_narrowing(Narrowing::default(), &list, Some(9999)),
+        Narrowing {
+            region: Some(Region::Na),
+            colour: None
+        },
+        "un id que no es equipo no inventa región: queda la primera de la lista"
+    );
+}
+
+#[test]
 fn rf03a_both_regions_are_always_offered() {
     // Regression of the 2026-10-31 bug: with no live teams the drop-down was empty.
     // `draw_region` now offers EU and NA unconditionally, so the control always works;

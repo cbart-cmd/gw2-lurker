@@ -368,11 +368,28 @@ fn initial_narrowing(
                 colour: Some(found.color),
             };
         }
+        // El equipo guardado ya no juega: la región sí se sabe por el prefijo del id, así que
+        // no se cae en la primera de la lista (NA) cuando el jugador es de EU.
+        if let Some(region) = region_of_team(team) {
+            return Narrowing {
+                region: Some(region),
+                colour: None,
+            };
+        }
     }
 
     Narrowing {
         region: candidates.first().and_then(Candidate::region),
         colour: None,
+    }
+}
+
+/// Region a team id belongs to: `11xxx` is NA and `12xxx` is EU (verified, glossary).
+fn region_of_team(team: u32) -> Option<Region> {
+    match team {
+        11_000..=11_999 => Some(Region::Na),
+        12_000..=12_999 => Some(Region::Eu),
+        _ => None,
     }
 }
 

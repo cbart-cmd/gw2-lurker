@@ -19,6 +19,18 @@ Formato:
 
 Estado: `[ ]` pendiente · `[x]` arreglado según el addon (a falta de que el jugador lo confirme).
 
+## [x] Sin arcdps se vuelve a pedir equipo y sale Norteamérica (2026-12-07)
+- Jugando sin arcdps, cada entrada en MvM pide elegir equipo y la región sale Norteamérica aunque
+  se juegue en Europa. Se esperaba seguir con el último equipo elegido.
+- **Hecho (sin publicar):** `Config::last_team` guarda el último equipo en uso y
+  `Config::accounts_by_character` recuerda con qué cuenta se vio cada personaje (acotado a 100),
+  así que sin arcdps se usa el equipo de **esa** cuenta y dos cuentas no se prestan equipo.
+  `team::selected_in` solo hereda mientras arcdps no haya dado la cuenta (con cuenta, una nueva
+  sigue preguntando), `team::settle_in`/`remember_in` lo actualizan y `forget_in` lo borra. El
+  widget avisa «No se ha detectado arcdps instalado. Se elige equipo …; puedes cambiar el equipo
+  en los ajustes del addon» en vez de abrir el selector.
+- **Pendiente:** confirmarlo en el juego y publicarlo.
+
 ## [x] El equipo se vuelve a pedir con otro personaje de la misma cuenta (2026-12-05)
 - Se elige equipo con un personaje; más tarde, con otro personaje de la misma cuenta y en otra
   partida, el selector vuelve a pedir equipo. Parece que a veces no reconoce la misma cuenta.

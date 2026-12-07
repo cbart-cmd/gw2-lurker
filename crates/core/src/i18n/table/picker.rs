@@ -67,4 +67,13 @@ pub const TEXT: &[(&str, [&str; COLUMNS])] = &[
             "Die Begegnung hat sich geändert: bestätige dein Team oder wähle ein anderes.",
         ],
     ),
+    (
+        "No arcdps detected. Using team {0} / {1} / {2}; you can change the team in the addon settings.",
+        [
+            "No se ha detectado arcdps instalado. Se elige equipo {0} / {1} / {2}; puedes cambiar el equipo en los ajustes del addon.",
+            "No arcdps detected. Using team {0} / {1} / {2}; you can change the team in the addon settings.",
+            "arcdps n'a pas été détecté. Équipe utilisée : {0} / {1} / {2} ; vous pouvez changer d'équipe dans les paramètres de l'addon.",
+            "arcdps wurde nicht erkannt. Team {0} / {1} / {2} wird verwendet; du kannst das Team in den Addon-Einstellungen ändern.",
+        ],
+    ),
 ];

@@ -190,6 +190,21 @@ pub struct Config {
     /// abrir solo el selector cuando cambian los rivales (RF-03j).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub confirmed_matchups: BTreeMap<String, String>,
+    /// Último equipo puesto en uso, para seguir con él cuando arcdps no está (RF-03a).
+    ///
+    /// Sin arcdps no se conoce la cuenta y no se puede encontrar lo guardado bajo ella; en vez
+    /// de volver a preguntar se usa este. Solo se aplica mientras la cuenta sea desconocida:
+    /// con arcdps, una cuenta nueva pregunta igual. Lo pone `team::settle_in`/`team::remember_in`
+    /// y lo borra `team::forget_in`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_team: Option<u32>,
+    /// Cuenta con la que se vio cada personaje (personaje → cuenta), para no confundir dos
+    /// cuentas cuando arcdps no está (RF-03a).
+    ///
+    /// Sin arcdps no hay nombre de cuenta, pero Mumble sí da el personaje. Lo apunta
+    /// `team::settle_in` cuando arcdps entrega ambos y se acota a `team::MAX_CHARACTER_ACCOUNTS`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub accounts_by_character: BTreeMap<String, String>,
     /// Draws the overlay outside WvW too. Diagnostic only: `false` in normal use (RF-01).
     pub debug_show_everywhere: bool,
     /// Ventanas con el estilo de Nexus o con el tema propio del addon (RF-60, RF-61).
@@ -283,6 +298,8 @@ impl Default for Config {
             windows: BTreeMap::new(),
             roster: gw2lurker_core::Roster::default(),
             confirmed_matchups: BTreeMap::new(),
+            last_team: None,
+            accounts_by_character: BTreeMap::new(),
             debug_show_everywhere: false,
             theme: Theme::default(),
             widget_background: WidgetBackground::default(),
