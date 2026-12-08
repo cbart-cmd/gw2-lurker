@@ -16,7 +16,10 @@ hizo, cómo se verificó y qué quedó pendiente.
   `rf30b_neutral_owner_is_read_as_no_team` y `rf30b_an_unknown_owner_still_fails`.
 - `validate.ps1`: fmt, clippy, LOC, trazabilidad, versión y tests en verde (421 pasados,
   4 ignorados).
-- No verificado en el juego: hace falta publicar y reiniciar GW2. Sin commit ni release todavía.
+- No verificado en el juego: hace falta reiniciar GW2 con la versión nueva.
+- Publicado 0.26.28: código `96b990d`; release `gw2-lurker-v0.26.28`, distribución `46d83eb`.
+  Descarga real verificada: 2 146 304 bytes, `MZ`, MD5
+  `51e7290fcb8d215a13638ebb91ee252a` coincidente.
 - Nota de spec: 02-design y D-03 modelan `TeamColor` con `Neutral`, pero el código ya usaba
   `Option<TeamColor>`; aquí `Neutral` se lee como `None`. Se propone ajustar la spec, no se toca.
 
