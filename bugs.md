@@ -19,6 +19,16 @@ Formato:
 
 Estado: `[ ]` pendiente · `[x]` arreglado según el addon (a falta de que el jugador lo confirme).
 
+## [x] No sale el mapa: la API manda `owner: Neutral` en las ruinas (2026-12-08)
+- Con 0.26.27 la pestaña Mapa dice «No map data yet» y la barra de estado «Error: no se pudo
+  interpretar la respuesta de la API: unknown variant `Neutral`…».
+- Causa: `/v2/wvw/matches?ids=all` manda `"owner":"Neutral"` en las ruinas de sangre y el modelo
+  solo aceptaba `Red`/`Green`/`Blue`; al fallar el parseo del match no se pedían ni los mapas.
+- **Hecho (0.26.28):** `MatchObjective.owner` lee `Neutral` como «sin equipo» y sigue
+  rechazando lo desconocido (`crates/core/src/model.rs`; tests
+  `rf30b_neutral_owner_is_read_as_no_team` y `rf30b_an_unknown_owner_still_fails`).
+- **Pendiente:** confirmarlo en el juego.
+
 ## [x] Sin arcdps sale el selector con Norteamérica aunque la cuenta sea de Europa (2026-12-07)
 - Entrando con «Aksho», de una cuenta europea, salió el popup «Elige tu equipo» con Región
   Norteamérica y sin equipo. Se esperaba que supiera el equipo o, al menos, la región.

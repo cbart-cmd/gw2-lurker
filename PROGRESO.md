@@ -4,6 +4,22 @@ Bitácora para continuar el trabajo, incluso si quien lo retoma no es la misma I
 misma sesión. **Lo más reciente va arriba.** Cada entrada dice qué se pretendía, qué se
 hizo, cómo se verificó y qué quedó pendiente.
 
+## HECHO – 2026-12-08 · El mapa no sale: `owner: "Neutral"` rompe el parseo del match
+
+- Informe del jugador (captura): pestaña Mapa con «No map data yet» y la barra de estado con
+  «Error: no se pudo interpretar la respuesta de la API: unknown variant…».
+- Causa: `/v2/wvw/matches?ids=all` manda `"owner":"Neutral"` en las ruinas de sangre y
+  `TeamColor` solo acepta `Red`/`Green`/`Blue`. Falla el parseo del match entero, `poll_once`
+  aborta antes de pedir `/v2/maps` y la pestaña Mapa se queda sin datos.
+- `MatchObjective.owner` usa un deserializador propio: `null` y `Neutral` → `None` («sin
+  equipo»), `Red`/`Green`/`Blue` como antes y cualquier otro valor sigue siendo error. Tests
+  `rf30b_neutral_owner_is_read_as_no_team` y `rf30b_an_unknown_owner_still_fails`.
+- `validate.ps1`: fmt, clippy, LOC, trazabilidad, versión y tests en verde (421 pasados,
+  4 ignorados).
+- No verificado en el juego: hace falta publicar y reiniciar GW2. Sin commit ni release todavía.
+- Nota de spec: 02-design y D-03 modelan `TeamColor` con `Neutral`, pero el código ya usaba
+  `Option<TeamColor>`; aquí `Neutral` se lee como `None`. Se propone ajustar la spec, no se toca.
+
 ## HECHO – 2026-12-07 · Autoseleccionar la cuenta sin arcdps cuando no hay duda
 
 - Petición del jugador: si solo hay una cuenta guardada, o solo una en la región en la que está

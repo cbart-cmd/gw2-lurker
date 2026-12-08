@@ -3,6 +3,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versionado 
 
 ## [Unreleased]
 
+## [0.26.28] - 2026-12-08
+### Corregido
+- El mapa vuelve a salir: la API manda `owner: "Neutral"` en las ruinas de sangre y fallaba el
+  parseo del match entero («no se pudo interpretar la respuesta de la API»), dejando la pestaña
+  Mapa sin datos. `Neutral` se lee como «sin equipo»; lo desconocido sigue fallando.
+### Técnico
+- DLL release: 2 146 304 bytes; MD5 `51e7290fcb8d215a13638ebb91ee252a`.
+
 ## [0.26.27] - 2026-12-07
 ### Cambiado
 - Sin arcdps, la cuenta del personaje se asocia sola cuando no hay duda: si solo hay una

@@ -149,7 +149,7 @@ pub struct MatchObjective {
     pub id: String,
     #[serde(rename = "type")]
     pub kind: ObjectiveType,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "owner")]
     pub owner: Option<TeamColor>,
     #[serde(default)]
     pub last_flipped: Option<Timestamp>,
@@ -165,6 +165,28 @@ pub struct MatchObjective {
     pub yaks_delivered: Option<u32>,
     #[serde(default)]
     pub guild_upgrades: Vec<u32>,
+}
+
+/// `owner` as the API sends it: a team colour, `null` or `"Neutral"`.
+///
+/// Bloodlust ruins come as `"Neutral"` while no team holds them (`/v2/wvw/matches?ids=all`,
+/// observed 2026-12-08). This model says "no team" with `None`: the map paints them unclaimed
+/// and ruins never alert (RF-19e). Any other value still fails, so an API change is not hidden.
+fn owner<'de, D>(deserializer: D) -> Result<Option<TeamColor>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<String>::deserialize(deserializer)?;
+    match value.as_deref() {
+        None | Some("Neutral") => Ok(None),
+        Some("Red") => Ok(Some(TeamColor::Red)),
+        Some("Green") => Ok(Some(TeamColor::Green)),
+        Some("Blue") => Ok(Some(TeamColor::Blue)),
+        Some(other) => Err(<D::Error as serde::de::Error>::unknown_variant(
+            other,
+            &["Red", "Green", "Blue", "Neutral"],
+        )),
+    }
 }
 
 fn normalize_claimed_guild_id<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
@@ -498,6 +520,22 @@ mod tests {
         let o: MatchObjective = serde_json::from_str(json).unwrap();
         assert_eq!(o.kind, ObjectiveType::Unknown);
         assert_eq!(o.owner, Some(TeamColor::Red));
+    }
+
+    #[test]
+    fn rf30b_neutral_owner_is_read_as_no_team() {
+        // `/v2/wvw/matches?ids=all` on 2026-12-08 sends `"owner":"Neutral"` on bloodlust ruins.
+        // A whole match must not fail to parse because nobody holds a ruin.
+        let json = r#"{ "id": "95-64", "type": "Ruins", "owner": "Neutral" }"#;
+        let o: MatchObjective = serde_json::from_str(json).unwrap();
+        assert_eq!(o.owner, None);
+    }
+
+    #[test]
+    fn rf30b_an_unknown_owner_still_fails() {
+        // Only the documented values are accepted: anything else is an API change worth seeing.
+        let json = r#"{ "id": "95-64", "type": "Ruins", "owner": "Purple" }"#;
+        assert!(serde_json::from_str::<MatchObjective>(json).is_err());
     }
 
     #[test]
